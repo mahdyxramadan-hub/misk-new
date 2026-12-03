@@ -41,60 +41,19 @@ button,input,select,textarea{font:inherit}button,a,input,select,textarea{-webkit
   #appPage .admin-layout{display:block!important}
   #appPage .admin-main{display:block!important}
   #appPage .admin-side{display:block!important}
-
-  /* الصف الجديد اللي الـ JS بيعمله */
-  #topRow{
-    display:grid!important;
-    grid-template-columns:repeat(5,minmax(0,1fr))!important;
-    gap:14px!important;
-    align-items:stretch!important;
-    margin-bottom:20px!important;
-  }
-  #topRow > *{
-    min-width:0!important;
-    margin:0!important;
-    height:148px!important;
-    min-height:148px!important;
-    max-height:148px!important;
-    padding:12px 10px!important;
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:center!important;
-    justify-content:center!important;
-    text-align:center!important;
-    gap:5px!important;
-    overflow:hidden!important;
-  }
-  /* المتابع */
+  #topRow{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:14px!important;align-items:stretch!important;margin-bottom:20px!important}
+  #topRow > *{min-width:0!important;margin:0!important;height:148px!important;min-height:148px!important;max-height:148px!important;padding:12px 10px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:5px!important;overflow:hidden!important}
   #topRow #followerCard input{margin:3px 0!important;padding:7px 8px!important;font-size:12px!important;height:32px!important}
   #topRow #followerCard button{padding:7px 8px!important;font-size:12px!important;height:32px!important}
   #topRow #followerCard p{margin:1px 0!important;font-size:11px!important;line-height:1.4!important}
   #topRow #followerCard label{font-size:12px!important}
-  /* الاحصائيات */
   #topRow .stat strong{font-size:26px!important;line-height:1.1!important}
   #topRow .stat .circle{width:36px!important;height:36px!important;margin:0 auto 5px!important}
   #topRow .stat small{font-size:10px!important;line-height:1.4!important}
-  /* التعليمات */
-  #topRow > div:last-child{
-    align-items:flex-start!important;
-    text-align:right!important;
-    justify-content:flex-start!important;
-    overflow-y:auto!important;
-  }
-  #topRow > div:last-child p,
-  #topRow > div:last-child div,
-  #topRow > div:last-child span{font-size:10.5px!important;line-height:1.55!important;margin:0!important}
+  #topRow > div:last-child{align-items:flex-start!important;text-align:right!important;justify-content:flex-start!important;overflow-y:auto!important}
+  #topRow > div:last-child p,#topRow > div:last-child div,#topRow > div:last-child span{font-size:10.5px!important;line-height:1.55!important;margin:0!important}
   #topRow > div:last-child button{padding:6px 8px!important;font-size:11px!important;width:100%!important;margin-top:6px!important}
-
-  /* الكروت تحت: كارتين في الصف + فراغ */
-  #jobsList{
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:16px!important;
-    min-width:0!important;
-    margin-top:18px!important;
-    padding-top:18px!important;
-    border-top:1px solid var(--line)!important;
-  }
+  #jobsList{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important;min-width:0!important;margin-top:18px!important;padding-top:18px!important;border-top:1px solid var(--line)!important}
   #loadMoreWrap{grid-column:1/-1!important;margin-top:4px!important}
   #loadMoreWrap .btn{width:100%!important}
   #details{position:sticky!important;top:16px!important;max-height:calc(100vh - 32px)!important;overflow-y:auto!important;min-width:0!important;margin:18px 0 0 0!important}
@@ -102,4 +61,32 @@ button,input,select,textarea{font:inherit}button,a,input,select,textarea{-webkit
 @media(max-width:1000px){
   #topRow{grid-template-columns:1fr 1fr!important}
   #jobsList{grid-template-columns:1fr!important}
+}
+/* === المخزن الجديد - نفس شكل لوحة التحكم === */
+#inventoryPage{display:none}
+#appPage[data-section="inventory"] #inventoryPage{display:block}
+#appPage[data-section="inventory"] .admin-layout,
+#appPage[data-section="inventory"] #jobsList,
+#appPage[data-section="inventory"] #details{display:none!important}
+.inv-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.inv-metric{background:linear-gradient(120deg,#10141c,#14141f);border:1px solid var(--line);border-radius:9px;padding:16px;text-align:center}
+.inv-metric strong{font-size:28px;display:block;line-height:1.2}
+.inv-metric small{color:var(--muted);font-size:12px}
+.inv-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.inv-actions .primary{flex:1;min-width:180px}
+#inventoryTableWrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px}
+#inventoryTable{width:100%;border-collapse:collapse;direction:rtl;min-width:620px}
+#inventoryTable th{background:#1b2235;padding:12px;text-align:right;font-size:12px;color:#c8aedf}
+#inventoryTable td{padding:12px;border-top:1px solid #ffffff12;font-size:13px}
+#inventoryTable tr:hover td{background:#ffffff08}
+.inv-modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:9999;padding:16px}
+.inv-modal .box{width:100%;max-width:460px;max-height:90vh;overflow-y:auto}
+.inv-modal h3{margin:0 0 14px}
+.inv-modal label{display:block;margin-top:12px}
+.inv-modal hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+#bulkSerialMsg,#bulkTransferMsg{white-space:pre-line;font-size:12px;line-height:1.7;color:#a8b4c6;margin-top:10px}
+@media(max-width:700px){
+  .inv-metrics{grid-template-columns:1fr 1fr}
+  .inv-actions{flex-direction:column}
+  .inv-actions .primary{width:100%}
 }
