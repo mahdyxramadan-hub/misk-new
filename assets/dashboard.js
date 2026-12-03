@@ -63,16 +63,11 @@
   const isProblem = j => ['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status);
   const isPending = j => j.status!=='تم التسليم' && !isProblem(j);
   function openJob(id){
-    id = String(id);
-    if(!preview){ openDetails(id); return; }
-    // في وضع المعاينة: دور في كل مكان، مش في getJobs بس
-    let j = getJobs().find(row=>String(row.id)===id)
-        || (window.allJobs||[]).find(row=>String(row.id)===id);
-    if(!j){
-      // لو ملقيناهوش خالص، جرّب openDetails بدل ما نسكت
-      if(typeof openDetails === "function"){ openDetails(id); return; }
-      return;
-    }
+  // ... الكود اللي انت حطيته ...
+  dialog.showModal();
+}
+window.openJob = openJob;
+window.getJobs = getJobs;
     let dialog=$('demoDetail');
     if(!dialog){
       dialog=document.createElement('dialog');
