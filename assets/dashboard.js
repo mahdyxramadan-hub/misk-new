@@ -63,11 +63,29 @@
   const isProblem = j => ['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status);
   const isPending = j => j.status!=='تم التسليم' && !isProblem(j);
   function openJob(id){
-    if(!preview){openDetails(id);return;}
-    const j=getJobs().find(row=>String(row.id)===id);if(!j)return;
-    let dialog=$('demoDetail');if(!dialog){dialog=document.createElement('dialog');dialog.id='demoDetail';dialog.className='detail-dialog';document.body.append(dialog);dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[data-close-dialog]'))dialog.close();});}
-    dialog.innerHTML=`<div class="panel-heading"><span class="section-kicker">TASK DETAILS</span><button class="icon-button" data-close-dialog aria-label="إغلاق">×</button></div><h2>${escape(j.customer_name)}</h2><p class="method-note">عرض تجريبي؛ تعديل بيانات المهمة متاح في التطبيق بعد تسجيل الدخول.</p><dl>${[['الطلب',j.order],['الحالة',j.status],['الفني',window.MiskDomain.tech(j)],['الجهاز',j.device],['السيريال',j.serial||'غير مسجل'],['العنوان',j.address],['ملاحظة',j.comment||'لا توجد ملاحظات']].map(([k,v])=>`<div><dt>${k}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl>`;dialog.showModal();
-  }
+    id = String(id);
+    if(!preview){ openDetails(id); return; }
+    // في وضع المعاينة: دور في كل مكان، مش في getJobs بس
+    let j = getJobs().find(row=>String(row.id)===id)
+        || (window.allJobs||[]).find(row=>String(row.id)===id);
+    if(!j){
+      // لو ملقيناهوش خالص، جرّب openDetails بدل ما نسكت
+      if(typeof openDetails === "function"){ openDetails(id); return; }
+      return;
+    }
+    let dialog=$('demoDetail');
+    if(!dialog){
+      dialog=document.createElement('dialog');
+      dialog.id='demoDetail';
+      dialog.className='detail-dialog';
+      document.body.append(dialog);
+      dialog.addEventListener('click',e=>{
+        if(e.target===dialog||e.target.closest('[data-close-dialog]')) dialog.close();
+      });
+    }
+    dialog.innerHTML=`<div class="panel-heading"><span class="section-kicker">TASK DETAILS</span><button class="icon-button" data-close-dialog aria-label="إغلاق">×</button></div><h2>${escape(j.customer_name)}</h2><p class="method-note">عرض تجريبي؛ تعديل بيانات المهمة متاح في التطبيق بعد تسجيل الدخول.</p><dl>${[['الطلب',j.order],['الحالة',j.status],['الفني',window.MiskDomain.tech(j)],['الجهاز',j.device],['السيريال',j.serial||'غير مسجل'],['العنوان',j.address],['ملاحظة',j.comment||'لا توجد ملاحظات']].map(([k,v])=>`<div><dt>${k}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl>`;
+    dialog.showModal();
+}
   const views=window.MiskViews.create({host:dedicated,getJobs,getDevices,openJob,navigate:route,icon,identity:()=>preview?'preview':String(userObj?.id||userObj?.username||'session'),getLoadState:()=>({jobs:loadState.jobs,warehouse:loadState.warehouse,error:Object.values(loadErrors)[0]||''})});
   function chart(jobs){
     const days=Array.from({length:14},(_,i)=>{const d=new Date(); d.setDate(d.getDate()-13+i);return d;});
