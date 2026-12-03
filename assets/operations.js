@@ -1497,3 +1497,49 @@ function ensureWarehouseUI(){
 }
 setInterval(ensureWarehouseUI, 1000);
 document.addEventListener("DOMContentLoaded", ()=>{ setTimeout(ensureWarehouseUI, 500); });
+/* ===== إصلاح: اختار الملف الصح من أي مكان ===== */
+async function uploadWarehouseSheet(){
+  let f = null;
+  document.querySelectorAll('input[type="file"]').forEach(inp=>{
+    if(inp.files && inp.files[0]) f = inp.files[0];
+  });
+  if(!f) return alert("اختار ملف المخزن الأول");
+  if(!userObj?.isAdmin) return alert("الأدمن بس اللي بيرفع المخزن");
+  let msgEl = document.getElementById("warehouseUploadMsg");
+  if(msgEl) msgEl.innerText="جاري القراءة - كل ورق المحافظات...";
+  let buf=await f.arrayBuffer();
+  let wb=XLSX.read(buf,{type:"array"});
+  let rows = parseWarehouseRowsFromSheet(wb, f.name);
+  if(!rows.length) return alert("مفيش سيريالات في الشيت ده - اتأكد ان أول عمود فيه serial أو السيريال");
+  let serials = rows.map(r=>r.serial);
+  let oldMap = new Map();
+  for(let i=0;i<serials.length;i+=500){
+    let {data:ex} = await supabaseClient.from(WAREHOUSE_TABLE).select("*").in("serial", serials.slice(i,i+500));
+    (ex||[]).forEach(x=> oldMap.set(String(x.serial), x));
+  }
+  let finalRows = rows.map(r=>{
+    let old = oldMap.get(r.serial);
+    if(!old) return r;
+    let oldTech = String(old.tech||"").trim();
+    let newTech = String(r.tech||"").trim();
+    let oldComment = String(old.comment||"").trim();
+    let newComment = String(r.comment||"").trim();
+    let history = oldComment;
+    if(oldTech && newTech && oldTech !== newTech){
+      let moveNote = `نقل من ${oldTech} إلى ${newTech} بتاريخ ${todayStr()}`;
+      if(!history.includes(moveNote)) history = (history ? history + " | " : "") + moveNote;
+    }
+    if(newComment && !history.includes(newComment)){ history = (history ? history + " | " : "") + newComment; }
+    return {...r, comment: history};
+  });
+  if(msgEl) msgEl.innerText=`لقيت ${finalRows.length} سيريال - جاري الرفع...`;
+  for(let i=0;i<finalRows.length;i+=500){
+    let chunk = finalRows.slice(i, i+500);
+    let {error} = await supabaseClient.from(WAREHOUSE_TABLE).upsert(chunk, {onConflict:'serial'});
+    if(error){ alert("خطأ في الرفع: "+error.message); return; }
+    if(msgEl) msgEl.innerText=`جاري... ${Math.min(i+500, finalRows.length)} من ${finalRows.length}`;
+  }
+  if(msgEl) msgEl.innerText=`تم ${finalRows.length} سيريال - العهدة اتحدثت من خانة الفني، والكومنت اتحفظ في قصة الجهاز`;
+  loadWarehouse();
+  if(typeof renderInventoryPage==="function") renderInventoryPage();
+}
