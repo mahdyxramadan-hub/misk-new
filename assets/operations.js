@@ -213,11 +213,22 @@ function renderWarehouseList(){
   }
   if(warehouseTab==='stock'||warehouseTab==='delivered') warehouseTab='all_pending';
   let listToShow = warehouseTab==='all_done' ? allDone : allStock;
+  // ===== تعديل جديد: زرار رفع شيت المخزن ثابت للأدمن =====
+  let uploadHtml = isAdmin ? `
+  <div style="background:#eef2ff;border:2px dashed #7c3aed;border-radius:12px;padding:12px;margin:10px 12px">
+    <b>📤 رفع شيت المخزن</b>
+    <p style="margin:6px 0;font-size:13px;color:#555">اختار شيت الأجهزة كامل - هيترفع ويسمع في Supabase على طول</p>
+    <input type="file" id="warehouseInput" accept=".xlsx,.xls,.csv" style="width:100%;margin:6px 0">
+    <button onclick="uploadWarehouseSheet()" style="width:100%;padding:12px;border-radius:10px;border:0;background:#7c3aed;color:#fff;font-weight:800;cursor:pointer">رفع الشيت الآن</button>
+    <button onclick="downloadWarehouseTemplate()" style="width:100%;padding:10px;border-radius:10px;border:1px solid #7c3aed;background:#fff;color:#7c3aed;font-weight:700;cursor:pointer;margin-top:6px">⬇️ تحميل قالب الشيت</button>
+    <p id="warehouseUploadMsg" style="text-align:center;font-size:13px;margin:6px 0 0"></p>
+  </div>` : '';
   box.innerHTML=`<h3 style="padding:0 12px">المخزن (${baseWarehouse.length})</h3>
   <div style="display:flex;gap:8px;padding:0 12px;flex-wrap:wrap">
     <button onclick="warehouseTab='all_pending';renderWarehouseList()" style="flex:1;padding:12px;border-radius:10px;background:${warehouseTab==='all_pending'?'#7c3aed;color:#fff':'#f3e8ff'}">لم يتم تركيبه - ${allStock.length}</button>
     <button onclick="warehouseTab='all_done';renderWarehouseList()" style="flex:1;padding:12px;border-radius:10px;background:${warehouseTab==='all_done'?'#7c3aed;color:#fff':'#f3e8ff'}">تم تركيبه - ${allDone.length}</button>
   </div>
+  ${uploadHtml}
   <button onclick="downloadWarehouseExcel()" style="width:calc(100% - 24px);margin:10px 12px;padding:12px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:800">تحميل شيت اكسيل</button>
   <input placeholder="دور برقم الأرضي أو السيريال أو اسم الفني..." value="${String(warehouseSearch).replace(/"/g,'&quot;')}" oninput="warehouseSearch=this.value;renderWarehouseList()" style="width:calc(100% - 24px);margin:10px 12px;padding:10px;border-radius:10px;border:1px solid #ccc">
   <div style="padding:0 12px">${listToShow.map(w=>`<div class="warehouseCard" style="border:1px solid #ddd;border-radius:12px;padding:10px;margin-bottom:8px">
@@ -244,33 +255,69 @@ function downloadWarehouseExcel(){
   let wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "المخزن");
   XLSX.writeFile(wb, `المخزن-${todayStr()}.xlsx`);
 }
-async function uploadWarehouseSheet(){
-  let f=document.getElementById("warehouseInput").files[0];
-  if(!f) return alert("اختار ملف المخزن الأول");
-  if(!userObj.isAdmin) return alert("الأدمن بس اللي بيرفع المخزن");
-  document.getElementById("warehouseUploadMsg").innerText="جاري القراءة - كل ورق المحافظات...";
-  let buf=await f.arrayBuffer();
-  let wb=XLSX.read(buf,{type:"array"});
-  let fileProv = f.name.replace(/\.xlsx?|\.csv/gi,"").trim();
+/* ===== دوال رفع المخزن الجديدة - بتفهم الشيت بأي شكل ===== */
+function getWarehouseCol(row, names){
+  // row ممكن يكون object بأسماء أعمدة أو array بالأرقام
+  if(Array.isArray(row)) return "";
+  for(let n of names){ if(row[n]!==undefined && row[n]!=="") return row[n]; }
+  // دور بأي مفتاح فيه كلمة من الاسم
+  for(let k of Object.keys(row||{})){ let kl=String(k).toLowerCase(); for(let n of names){ if(kl.includes(String(n).toLowerCase())) return row[k]; } }
+  return "";
+}
+function parseWarehouseRowsFromSheet(wb, fileName){
+  let fileProv = (fileName||"").replace(/\.xlsx?|\.csv/gi,"").trim();
   let rowsMap = new Map();
   wb.SheetNames.forEach(sn=>{
     let ws=wb.Sheets[sn];
     let arr=XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
+    if(!arr.length) return;
+    let header = arr[0].map(h=> String(h||"").trim().toLowerCase());
+    let hasHeader = header.some(h=> h.includes("serial") || h.includes("سيريال") || h.includes("sn") || h.includes("الفني") || h.includes("tech"));
+    let prov = (/^sheet\d*$/i.test(sn) || sn==="Sheet1") ? fileProv : sn;
     arr.forEach((r,i)=>{
       if(i===0) return;
-      let serial=cleanSerial(r[2]);
+      let serial="", dateR="", dateI="", phone="", model="", tech="", comment="";
+      if(hasHeader){
+        // شيت بعناوين: serial | model | tech | branch | owner | status ...
+        let obj={}; arr[0].forEach((h,idx)=>{ obj[String(h||"").trim()] = r[idx]; });
+        serial = cleanSerial(getWarehouseCol(obj, ["serial","Serial","السيريال","سيريال","Serial Number","SN","sn"]));
+        model = String(getWarehouseCol(obj, ["model","Model","الموديل","موديل","الجهاز","device"])||"").trim();
+        tech = String(getWarehouseCol(obj, ["tech","Tech","الفني","اسم الفني","technician"])||"").trim();
+        prov = String(getWarehouseCol(obj, ["province","branch","Branch","الفرع","المحافظة","governorate"])||prov).trim();
+        dateR = parseSheetDate(getWarehouseCol(obj, ["date_received","date","تاريخ الاستلام","تاريخ","dateReceived"]));
+        dateI = parseSheetDate(getWarehouseCol(obj, ["date_install","تاريخ التركيب","تاريخ التسليم"]));
+        phone = String(getWarehouseCol(obj, ["customer_phone","phone","رقم العميل","الأرضي"])||"").trim();
+        comment = String(getWarehouseCol(obj, ["comment","ملاحظات","notes","note"])||"").trim();
+      } else {
+        // الشكل القديم: عمود 0=SN, 1=تاريخ الاستلام, 2=السيريال, 3=تاريخ التركيب, 4=رقم العميل, 5=الموديل, 6=الفني, 7=كومنت
+        serial = cleanSerial(r[2]);
+        if(!serial) return;
+        dateR = parseSheetDate(r[1]); dateI = parseSheetDate(r[3]);
+        phone = String(r[4]||"").trim(); model = String(r[5]||"").trim();
+        tech = String(r[6]||"").trim(); comment = String(r[7]||"").trim();
+      }
       if(!serial) return;
-      let prov = (/^sheet\d*$/i.test(sn) || sn==="Sheet1") ? fileProv : sn;
-      rowsMap.set(serial, {
-        sn:String(r[0]||""), date_received:parseSheetDate(r[1]), serial,
-        date_install:parseSheetDate(r[3]), customer_phone:String(r[4]||"").trim(),
-        model:String(r[5]||"").trim(), tech:String(r[6]||"").trim(), comment:String(r[7]||"").trim(),
-        province:prov, status: String(r[3]||"").trim() ? "تم التسليم" : "في العهدة"
-      });
+      rowsMap.set(serial, { sn:String(r[0]||""), date_received:dateR||todayStr(), serial, date_install:dateI, customer_phone:phone, model, tech, comment, province:prov, status: dateI ? "تم التسليم" : "في العهدة" });
     });
   });
-  let rows=[...rowsMap.values()];
-  if(!rows.length) return alert("مفيش سيريالات في الشيت ده");
+  return [...rowsMap.values()];
+}
+function downloadWarehouseTemplate(){
+  let csv = "serial,model,tech,branch,owner,status\n123456,ONT,Mohamed elabasery,Alexandria,MISK,in_stock";
+  let blob = new Blob(["\uFEFF"+csv], {type:'text/csv;charset=utf-8'});
+  let a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'warehouse-template.csv'; a.click();
+}
+async function uploadWarehouseSheet(){
+  let input = document.getElementById("warehouseInput") || document.getElementById("warehouseUploadInput");
+  let f = input?.files?.[0];
+  if(!f) return alert("اختار ملف المخزن الأول");
+  if(!userObj?.isAdmin) return alert("الأدمن بس اللي بيرفع المخزن");
+  let msgEl = document.getElementById("warehouseUploadMsg");
+  if(msgEl) msgEl.innerText="جاري القراءة - كل ورق المحافظات...";
+  let buf=await f.arrayBuffer();
+  let wb=XLSX.read(buf,{type:"array"});
+  let rows = parseWarehouseRowsFromSheet(wb, f.name);
+  if(!rows.length) return alert("مفيش سيريالات في الشيت ده - اتأكد ان أول عمود فيه serial أو السيريال");
   let serials = rows.map(r=>r.serial);
   let oldMap = new Map();
   for(let i=0;i<serials.length;i+=500){
@@ -292,15 +339,16 @@ async function uploadWarehouseSheet(){
     if(newComment && !history.includes(newComment)){ history = (history ? history + " | " : "") + newComment; }
     return {...r, comment: history};
   });
-  document.getElementById("warehouseUploadMsg").innerText=`لقيت ${finalRows.length} سيريال - جاري الرفع...`;
+  if(msgEl) msgEl.innerText=`لقيت ${finalRows.length} سيريال - جاري الرفع...`;
   for(let i=0;i<finalRows.length;i+=500){
     let chunk = finalRows.slice(i, i+500);
     let {error} = await supabaseClient.from(WAREHOUSE_TABLE).upsert(chunk, {onConflict:'serial'});
     if(error){ alert("خطأ في الرفع: "+error.message); return; }
-    document.getElementById("warehouseUploadMsg").innerText=`جاري... ${Math.min(i+500, finalRows.length)} من ${finalRows.length}`;
+    if(msgEl) msgEl.innerText=`جاري... ${Math.min(i+500, finalRows.length)} من ${finalRows.length}`;
   }
-  document.getElementById("warehouseUploadMsg").innerText=`تم ${finalRows.length} سيريال - العهدة اتحدثت من خانة الفني، والكومنت اتحفظ في قصة الجهاز`;
+  if(msgEl) msgEl.innerText=`تم ${finalRows.length} سيريال - العهدة اتحدثت من خانة الفني، والكومنت اتحفظ في قصة الجهاز`;
   loadWarehouse();
+  if(typeof renderInventoryPage==="function") renderInventoryPage();
 }
 async function transferTechCustody(){
   let from = document.getElementById("custodyFromTech").value.trim();
@@ -1227,7 +1275,7 @@ async function archiveTodayJobs(){
   if(!confirm("هترشف "+toArchive.length+" أوردر اتسلموا اليوم "+date+" ؟")) return;
   let {data:ex}=await supabaseClient.from(ARCHIVE_TABLE).select("order").eq("archive_date",date).limit(10000);
   let exSet=new Set((ex||[]).map(x=>String(x.order)));
-  let filtered=toArchive.filter(j=>!exSet.has(String(j.order)));
+  let filtered=toArchive.filter(j=>!exSet.has(String(x.order)));
   if(!filtered.length) return alert("الشغل ده مترشف قبل كده");
   let rows=filtered.map(j=>({customer_name:j.customer_name,address:j.address,order:j.order,landline:j.landline,mobile:j.mobile,code:j.code,device:j.device,tech:getJobTech(j),tech_name:getJobTech(j),status:j.status,serial:j.serial||"",comment:j.comment||"",date:j.date||date,archive_date:date,recipient:j.recipient||"",up_down:j.up_down||"",photo1:j.photo1||"",photo2:j.photo2||"",photo3:j.photo3||"",delivered_at:j.delivered_at||"",delivered_date:j.delivered_date||date}));
   for(let i=0;i<rows.length;i+=500){
@@ -1319,12 +1367,23 @@ function renderInventoryPage(){
   let techF = document.getElementById("invFilterTech")?.value || "";
   if(search) inCustody = inCustody.filter(w=> String(w.serial||"").toLowerCase().includes(search) || String(w.tech||"").toLowerCase().includes(search));
   if(techF) inCustody = inCustody.filter(w=> normTechKey(w.tech)===normTechKey(techF));
+  // ===== تعديل جديد: زرار رفع شيت المخزن في صفحة المخزن الجديدة =====
+  let uploadBox = isAdmin ? `
+  <div style="background:#eef2ff;border:2px dashed #7c3aed;border-radius:12px;padding:12px;margin-bottom:14px">
+    <b>📤 رفع شيت المخزن</b>
+    <p style="margin:6px 0;font-size:13px;color:#555">اختار شيت الأجهزة كامل - هيترفع ويسمع في Supabase على طول، وكل فني هيلاقي عهدته</p>
+    <input type="file" id="warehouseUploadInput" accept=".xlsx,.xls,.csv" style="width:100%;margin:6px 0">
+    <button onclick="uploadWarehouseSheet()" style="width:100%;padding:12px;border-radius:10px;border:0;background:#7c3aed;color:#fff;font-weight:800;cursor:pointer">رفع الشيت الآن</button>
+    <button onclick="downloadWarehouseTemplate()" style="width:100%;padding:10px;border-radius:10px;border:1px solid #7c3aed;background:#fff;color:#7c3aed;font-weight:700;cursor:pointer;margin-top:6px">⬇️ تحميل قالب الشيت</button>
+    <p id="warehouseUploadMsg" style="text-align:center;font-size:13px;margin:6px 0 0"></p>
+  </div>` : '';
   box.innerHTML = `
   <div class="inv-metrics">
     <div class="inv-metric"><strong>${list.length}</strong><small>إجمالي المخزن</small></div>
     <div class="inv-metric"><strong>${inCustody.length}</strong><small>في العهدة</small></div>
     <div class="inv-metric"><strong>${new Set(list.map(w=>w.tech)).size}</strong><small>عدد الفنيين</small></div>
   </div>
+  ${uploadBox}
   <div class="inv-actions">
     <button class="primary" onclick="openAddSerialModal()">+ إضافة سيريال</button>
     <button class="primary" onclick="openTransferSerialModal()">نقل سيريال</button>
