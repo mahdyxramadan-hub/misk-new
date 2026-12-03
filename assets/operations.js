@@ -657,9 +657,20 @@ function showLeftAlert(){
   box.innerHTML="";
 }
 function openDetails(id){
-  let j=allJobs.find(x=>String(x.id)===String(id)); if(!j) return;
+  let j=allJobs.find(x=>String(x.id)===String(id));
+  if(!j && typeof archivedJobs!=='undefined' && Array.isArray(archivedJobs)){
+    j=archivedJobs.find(x=>String(x.id)===String(id));
+  }
+  if(!j) return;
   currentDetailId=j.id;
-  document.getElementById("details").style.display="block";
+  // التفاصيل جوة #appPage جوة #workspaceContent
+  // لو احنا في صفحة قيد الانتظار / التنبيهات / التحليلات، الحاوية دي بتبقى hidden
+  // فلازم نظهرها الأول، وإلا التفاصيل هتتفتح بس مش هتبان
+  document.getElementById("workspaceContent")?.classList.remove("hidden");
+  document.getElementById("appPage")?.classList.remove("hidden");
+  const det=document.getElementById("details");
+  if(!det) return;
+  det.style.display="block";
   document.getElementById("dTitle").innerText=j.customer_name||"";
   document.getElementById("dCustomer").innerText=j.customer_name||"";
   document.getElementById("dMeta").textContent=`العنوان: ${j.address||""}\nالأوردر: ${j.order||""}\nالأرضي: ${j.landline||""}\nالموبايل: ${j.mobile||""}\nالفني: ${getJobTech(j)||""}\nالجهاز: ${j.device||""}\nالحالة: ${j.status||""}`;
@@ -668,6 +679,7 @@ function openDetails(id){
   renderPhotos(j);
   document.getElementById("dUpDownBtn").innerText=j.up_down ? `⬆️ Up / ⬇️ Down: ${j.up_down} ✅` : "⬆️ Up / ⬇️ Down *";
   document.getElementById("dRecipientBtn").innerText=j.recipient ? `👤 المستلم: ${j.recipient} ✅` : "👤 المستلم *";
+  det.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function closeDetails(){ document.getElementById("details").style.display="none" }
 function renderPhotos(j){
@@ -1133,8 +1145,9 @@ async function compressImage(file){
       c.width = w; c.height = h;
       c.getContext("2d").drawImage(img,0,0,w,h);
       URL.revokeObjectURL(url);
-      c.toBlob(b=>res(b), "image/jpeg", 0.75);
+      c.toBlob(b=>res(b || file), "image/jpeg", 0.75);
     };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); res(file); };
     img.src = url;
   });
 }
@@ -1153,18 +1166,19 @@ document.getElementById("photoInput")?.addEventListener("change", async e=>{
   let j = allJobs.find(x=>String(x.id)===String(currentDetailId));
   if(j){ j["photo"+(currentPhotoSlot+1)] = tempUrl; renderPhotos(j); }
   e.target.value = "";
-  document.getElementById("uploadingBanner").style.display="block";
+  const banner=document.getElementById("uploadingBanner");
+  if(banner) banner.style.display="block";
   let url=await uploadPhoto(f, currentDetailId, currentPhotoSlot);
   if(url){
-    let j=allJobs.find(x=>String(x.id)===String(currentDetailId));
+    let jj=allJobs.find(x=>String(x.id)===String(currentDetailId));
     let upRes=await supabaseClient.from(TABLE).update({["photo"+(currentPhotoSlot+1)]:url}).eq("id", currentDetailId);
     if(upRes.error) alert("الصورة اترفعت بس متحفظتش - جرب تاني: "+upRes.error.message);
-    if(j) j["photo"+(currentPhotoSlot+1)]=url;
-    renderPhotos(j);
+    if(jj) jj["photo"+(currentPhotoSlot+1)]=url;
+    renderPhotos(jj);
   } else {
     alert("الصورة متحملتش - اتأكد من النت وجرب تاني");
   }
-  document.getElementById("uploadingBanner").style.display="none";
+  if(banner) banner.style.display="none";
   closePhotoCam();
 });
 document.getElementById("photoGalleryInput")?.addEventListener("change", async e=>{
@@ -1173,18 +1187,19 @@ document.getElementById("photoGalleryInput")?.addEventListener("change", async e
   let j = allJobs.find(x=>String(x.id)===String(currentDetailId));
   if(j){ j["photo"+(currentPhotoSlot+1)] = tempUrl; renderPhotos(j); }
   e.target.value = "";
-  document.getElementById("uploadingBanner").style.display="block";
+  const banner=document.getElementById("uploadingBanner");
+  if(banner) banner.style.display="block";
   let url=await uploadPhoto(f, currentDetailId, currentPhotoSlot);
   if(url){
-    let j=allJobs.find(x=>String(x.id)===String(currentDetailId));
+    let jj=allJobs.find(x=>String(x.id)===String(currentDetailId));
     let upRes=await supabaseClient.from(TABLE).update({["photo"+(currentPhotoSlot+1)]:url}).eq("id", currentDetailId);
     if(upRes.error) alert("الصورة اترفعت بس متحفظتش - جرب تاني: "+upRes.error.message);
-    if(j) j["photo"+(currentPhotoSlot+1)]=url;
-    renderPhotos(j);
+    if(jj) jj["photo"+(currentPhotoSlot+1)]=url;
+    renderPhotos(jj);
   } else {
     alert("الصورة متحملتش - اتأكد من النت وجرب تاني");
   }
-  document.getElementById("uploadingBanner").style.display="none";
+  if(banner) banner.style.display="none";
   closePhotoCam();
 });
 function tickClock(){
@@ -1200,8 +1215,10 @@ window.addEventListener("load", ()=>{
     try{ userObj=JSON.parse(saved); afterLogin(); }catch(e){ localStorage.removeItem("misk_user") }
   }
   let fp=getFollowerPhone();
-  if(fp) document.getElementById("followerPhone").value=fp;
-  if(fp) document.getElementById("followerMsg").innerText="✅ رقم المتابع المحفوظ: "+fp;
+  const fpEl=document.getElementById("followerPhone");
+  const fpMsg=document.getElementById("followerMsg");
+  if(fp && fpEl) fpEl.value=fp;
+  if(fp && fpMsg) fpMsg.innerText="✅ رقم المتابع المحفوظ: "+fp;
 });
 function normName(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,' '); }
 function getCustodyForTech(techName){
