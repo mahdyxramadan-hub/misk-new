@@ -1,6 +1,5 @@
 /* Existing operational workflows, extracted from the supplied HTML. */
 localStorage.removeItem("misk_pass");
-
 const SUPABASE_URL = "https://wpbjdxjozibqcoyrmxlc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_EpBDoKSZQ6OMZA3wHKd8vg_9_ocCNnm";
 const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -46,7 +45,7 @@ function getRoleFromDb(t){
   if(n.includes("admin")||n.includes("ادمن")) return "admin";
   return "tech";
 }
-    async function getAllJobs(){
+async function getAllJobs(){
   let all = [];
   let from = 0;
   while(true){
@@ -71,7 +70,7 @@ async function insertJobSafe(payload){
   return r3;
 }
 async function login(e){
-  if(!supabaseClient){ document.getElementById("loginMsg").textContent="تعذر تحميل خدمة الاتصال. حدّث الصفحة وحاول مجددًا."; return; }
+  if(!supabaseClient){ document.getElementById("loginMsg").textContent="تعذر تحميل خدمة الاتصال. حدث الصفحة وحاول مجددا."; return; }
   if(e) e.preventDefault();
   let u = document.getElementById('user').value.trim().toLowerCase();
   let p = document.getElementById('pass').value.trim();
@@ -105,7 +104,6 @@ async function login(e){
     afterLogin();
   }catch(err){
     if(msgEl) msgEl.innerText = 'خطأ: ' + err.message;
-    console.log(err);
   }
   return false;
 }
@@ -144,9 +142,7 @@ function afterLogin(){
   if(pm && !localStorage.getItem("misk_pass_changed_"+userObj.username)) pm.style.display="flex";
 }
 function logout(){
-  Object.keys(localStorage).forEach(k=>{
-    if(k.startsWith("misk_")) localStorage.removeItem(k);
-  });
+  Object.keys(localStorage).forEach(k=>{ if(k.startsWith("misk_")) localStorage.removeItem(k); });
   sessionStorage.clear();
   location.reload();
 }
@@ -161,14 +157,14 @@ async function doChangePass(){
 }
 function closePassModal(){ document.getElementById("passModal").style.display="none" }
 function loadWarehouse(){
-  if(warehouseRequest)return warehouseRequest;
+  if(warehouseRequest) return warehouseRequest;
   warehouseRequest=(async()=>{
-  try{
-  let {data,error}=await supabaseClient.from(WAREHOUSE_TABLE).select("*").order("created_at",{ascending:false}).limit(20000);
-  if(error){ window.MiskDashboard?.error("تعذر تحديث المخزن — تحقق من الاتصال", "warehouse"); return; }
-  allWarehouse=data||[];
-  renderWarehouse(); window.MiskDashboard?.refresh("warehouse");
-  }catch(error){window.MiskDashboard?.error("تعذر تحديث المخزن — تحقق من الاتصال","warehouse");}
+    try{
+      let {data,error}=await supabaseClient.from(WAREHOUSE_TABLE).select("*").order("created_at",{ascending:false}).limit(20000);
+      if(error){ window.MiskDashboard?.error("تعذر تحديث المخزن - تحقق من الاتصال", "warehouse"); return; }
+      allWarehouse=data||[];
+      renderWarehouse(); window.MiskDashboard?.refresh("warehouse");
+    }catch(error){ window.MiskDashboard?.error("تعذر تحديث المخزن - تحقق من الاتصال","warehouse"); }
   })().finally(()=>{warehouseRequest=null;});
   return warehouseRequest;
 }
@@ -185,14 +181,14 @@ function renderWarehouse(){
   let box=document.getElementById("stockAlerts");
   if(box){
     if(old.length){
-      box.innerHTML=`<div style="background:#fff3cd;border:2px solid #ff7a00;margin:0 12px 12px;border-radius:16px;padding:14px"><h3 style="margin:0">⚠️ جرد - أجهزة بقالها 60 يوم ومركبتش (${old.length})</h3>`+old.map(w=>`<div style="font-size:13px;line-height:2">🔴 سيريال <b>${w.serial}</b> - متسلم بتاريخ <b>${w.date_received||w.date||""}</b> - لم يتم التركيب حتى الآن - الفني: ${w.tech||""} - ${w.comment||""}</div>`).join("")+`</div>`;
+      box.innerHTML=`<div style="background:#fff3cd;border:2px solid #ff7a00;margin:0 12px 12px;border-radius:16px;padding:14px"><h3 style="margin:0">جرد - أجهزة بقالها 60 يوم ومركبتش (${old.length})</h3>`+old.map(w=>`<div style="font-size:13px;line-height:2">سيريال <b>${w.serial}</b> - متسلم بتاريخ <b>${w.date_received||w.date||""}</b> - لم يتم التركيب حتى الآن - الفني: ${w.tech||""} - ${w.comment||""}</div>`).join("")+`</div>`;
     } else box.innerHTML="";
   }
   let prev=document.getElementById("warehousePreview");
-  if(prev) prev.innerHTML=mine.slice(0,5).map(w=>`<div style="font-size:12px;line-height:2">📦 ${w.serial} - ${w.model||""} - ${w.tech||""} - ${w.date_received||""}</div>`).join("")+(mine.length>5?`<div style="font-size:12px">... و ${mine.length-5} جهاز تاني</div>`:"");
+  if(prev) prev.innerHTML=mine.slice(0,5).map(w=>`<div style="font-size:12px;line-height:2">${w.serial} - ${w.model||""} - ${w.tech||""} - ${w.date_received||""}</div>`).join("")+(mine.length>5?`<div style="font-size:12px">... و ${mine.length-5} جهاز تاني</div>`:"");
   if(activeTab==="warehouse") renderWarehouseList();
 }
-  let warehouseTab='all_pending';
+let warehouseTab='all_pending';
 let warehouseSearch='';
 function renderWarehouseList(){
   let box=document.getElementById("warehouseList");
@@ -204,11 +200,8 @@ function renderWarehouseList(){
   let isAdmin = (saved && (saved.isAdmin === true || saved.role === 'admin' || saved.role === 'super_admin')) || (typeof userObj !== 'undefined' && userObj && (userObj.isAdmin === true || userObj.role === 'admin' || userObj.role === 'super_admin'));
   let baseWarehouse = allWarehouse;
   if(!isAdmin){
-    if(!myName && !myUsername){
-      baseWarehouse = [];
-    } else {
-      baseWarehouse = allWarehouse.filter(w => { let t = String(w.tech || '').trim().toLowerCase(); return t === String(myName).trim().toLowerCase() || (myUsername && t === String(myUsername).trim().toLowerCase()); });
-    }
+    if(!myName && !myUsername){ baseWarehouse = []; }
+    else { baseWarehouse = allWarehouse.filter(w => { let t = String(w.tech || '').trim().toLowerCase(); return t === String(myName).trim().toLowerCase() || (myUsername && t === String(myUsername).trim().toLowerCase()); }); }
   }
   window._warehouseForExcel = baseWarehouse;
   let allStock=baseWarehouse.filter(w=> !String(w.customer_phone||"").trim() && !String(w.date_install||"").trim());
@@ -220,12 +213,12 @@ function renderWarehouseList(){
   }
   if(warehouseTab==='stock'||warehouseTab==='delivered') warehouseTab='all_pending';
   let listToShow = warehouseTab==='all_done' ? allDone : allStock;
-  box.innerHTML=`<h3 style="padding:0 12px">📦 المخزن (${baseWarehouse.length})</h3>
+  box.innerHTML=`<h3 style="padding:0 12px">المخزن (${baseWarehouse.length})</h3>
   <div style="display:flex;gap:8px;padding:0 12px;flex-wrap:wrap">
     <button onclick="warehouseTab='all_pending';renderWarehouseList()" style="flex:1;padding:12px;border-radius:10px;background:${warehouseTab==='all_pending'?'#7c3aed;color:#fff':'#f3e8ff'}">لم يتم تركيبه - ${allStock.length}</button>
     <button onclick="warehouseTab='all_done';renderWarehouseList()" style="flex:1;padding:12px;border-radius:10px;background:${warehouseTab==='all_done'?'#7c3aed;color:#fff':'#f3e8ff'}">تم تركيبه - ${allDone.length}</button>
   </div>
-  <button onclick="downloadWarehouseExcel()" style="width:calc(100% - 24px);margin:10px 12px;padding:12px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:800">⬇️ تحميل شيت اكسيل</button>
+  <button onclick="downloadWarehouseExcel()" style="width:calc(100% - 24px);margin:10px 12px;padding:12px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:800">تحميل شيت اكسيل</button>
   <input placeholder="دور برقم الأرضي أو السيريال أو اسم الفني..." value="${String(warehouseSearch).replace(/"/g,'&quot;')}" oninput="warehouseSearch=this.value;renderWarehouseList()" style="width:calc(100% - 24px);margin:10px 12px;padding:10px;border-radius:10px;border:1px solid #ccc">
   <div style="padding:0 12px">${listToShow.map(w=>`<div class="warehouseCard" style="border:1px solid #ddd;border-radius:12px;padding:10px;margin-bottom:8px">
     <b>${w.serial||''}</b> - ${w.model||''}<br>
@@ -251,7 +244,7 @@ function downloadWarehouseExcel(){
   let wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "المخزن");
   XLSX.writeFile(wb, `المخزن-${todayStr()}.xlsx`);
 }
-   async function uploadWarehouseSheet(){
+async function uploadWarehouseSheet(){
   let f=document.getElementById("warehouseInput").files[0];
   if(!f) return alert("اختار ملف المخزن الأول");
   if(!userObj.isAdmin) return alert("الأدمن بس اللي بيرفع المخزن");
@@ -296,9 +289,7 @@ function downloadWarehouseExcel(){
       let moveNote = `نقل من ${oldTech} إلى ${newTech} بتاريخ ${todayStr()}`;
       if(!history.includes(moveNote)) history = (history ? history + " | " : "") + moveNote;
     }
-    if(newComment && !history.includes(newComment)){
-      history = (history ? history + " | " : "") + newComment;
-    }
+    if(newComment && !history.includes(newComment)){ history = (history ? history + " | " : "") + newComment; }
     return {...r, comment: history};
   });
   document.getElementById("warehouseUploadMsg").innerText=`لقيت ${finalRows.length} سيريال - جاري الرفع...`;
@@ -308,7 +299,7 @@ function downloadWarehouseExcel(){
     if(error){ alert("خطأ في الرفع: "+error.message); return; }
     document.getElementById("warehouseUploadMsg").innerText=`جاري... ${Math.min(i+500, finalRows.length)} من ${finalRows.length}`;
   }
-  document.getElementById("warehouseUploadMsg").innerText=`تم ✅ ${finalRows.length} سيريال - العهدة اتحدثت من خانة الفني، والكومنت اتحفظ في قصة الجهاز`;
+  document.getElementById("warehouseUploadMsg").innerText=`تم ${finalRows.length} سيريال - العهدة اتحدثت من خانة الفني، والكومنت اتحفظ في قصة الجهاز`;
   loadWarehouse();
 }
 async function transferTechCustody(){
@@ -322,7 +313,7 @@ async function transferTechCustody(){
     let hist = (w.comment||"") + ` | نقل من ${from} إلى ${to} بتاريخ ${todayStr()}`;
     await supabaseClient.from(WAREHOUSE_TABLE).update({tech: to, comment: hist}).eq("id", w.id);
   }
-  document.getElementById("custodyMsg").innerText = `تم ✅ نقل ${data.length} جهاز من ${from} إلى ${to}`;
+  document.getElementById("custodyMsg").innerText = `تم نقل ${data.length} جهاز من ${from} إلى ${to}`;
   loadWarehouse();
 }
 async function clearTechCustody(){
@@ -335,7 +326,7 @@ async function clearTechCustody(){
     let hist = (w.comment||"") + ` | اتمسحت عهدة ${from} بتاريخ ${todayStr()}`;
     await supabaseClient.from(WAREHOUSE_TABLE).update({tech: "", comment: hist}).eq("id", w.id);
   }
-  document.getElementById("custodyMsg").innerText = `تم ✅ مسح عهدة ${from} - ${data.length} جهاز رجعوا المخزن`;
+  document.getElementById("custodyMsg").innerText = `تم مسح عهدة ${from} - ${data.length} جهاز رجعوا المخزن`;
   loadWarehouse();
 }
 let allTechs = [];
@@ -353,12 +344,12 @@ function renderTechDropdown(filter=""){
   } else {
     dd.innerHTML = list.map(t=>{
       let n = t.name||t.username||"";
-      return `<div onclick="selectOneTech('${n}')" ...`
+      return `<div onclick="selectOneTech('${miskEscape(n)}')" style="padding:10px;cursor:pointer;border-bottom:1px solid #eee">${miskEscape(n)}</div>`;
     }).join("");
   }
   dd.style.display = "block";
 }
-    function selectOneTech(name){
+function selectOneTech(name){
   selectedTech = name;
   document.getElementById('oneTechSearch').value = name;
   document.getElementById('techDropdown').style.display = 'none';
@@ -422,18 +413,16 @@ async function addOneSerial(){
   if(ex) res = await supabaseClient.from(WAREHOUSE_TABLE).update(row).eq("serial", serial);
   else res = await supabaseClient.from(WAREHOUSE_TABLE).insert([row]);
   if(res.error) return alert("خطأ: " + res.error.message);
-  document.getElementById("oneSerialMsg").innerText = "تم ✅ " + serial + " اتضاف لـ " + techName;
+  document.getElementById("oneSerialMsg").innerText = "تم " + serial + " اتضاف لـ " + techName;
   document.getElementById("oneSerial").value = "";
   document.getElementById("oneTechSearch").value = "";
   loadWarehouse();
 }
-document.addEventListener("DOMContentLoaded", () => {
-  loadTechsForSearch();
-});
+document.addEventListener("DOMContentLoaded", () => { loadTechsForSearch(); });
 async function registerDeliveredInWarehouse(job, serial){
   if(!serial) return;
   let clean=cleanSerial(serial);
-    let {data:ex}=await supabaseClient.from(WAREHOUSE_TABLE).select("*").eq("serial", clean).maybeSingle();
+  let {data:ex}=await supabaseClient.from(WAREHOUSE_TABLE).select("*").eq("serial", clean).maybeSingle();
   let payload={
     serial:clean, model:job.device||ex?.model||"",
     tech: getJobTech(job)||ex?.tech||userObj.name,
@@ -447,14 +436,14 @@ async function registerDeliveredInWarehouse(job, serial){
   else await supabaseClient.from(WAREHOUSE_TABLE).insert(payload);
 }
 function loadJobs(){
-  if(jobsRequest)return jobsRequest;
+  if(jobsRequest) return jobsRequest;
   jobsRequest=(async()=>{
-  try {
-   let data = await getAllJobs();
-data.sort((a,b)=> new Date(b.created_at)-new Date(a.created_at));
-  allJobs=data||[];
-  renderJobs(); showLeftAlert(); window.MiskDashboard?.refresh("jobs");
-  } catch(error) { window.MiskDashboard?.error("تعذر تحديث المهام — تحقق من الاتصال", "jobs"); }
+    try {
+      let data = await getAllJobs();
+      data.sort((a,b)=> new Date(b.created_at)-new Date(a.created_at));
+      allJobs=data||[];
+      renderJobs(); showLeftAlert(); window.MiskDashboard?.refresh("jobs");
+    } catch(error) { window.MiskDashboard?.error("تعذر تحديث المهام - تحقق من الاتصال", "jobs"); }
   })().finally(()=>{jobsRequest=null;});
   return jobsRequest;
 }
@@ -468,45 +457,45 @@ async function loadTechCount(){
   let {data}=await supabaseClient.from("technicians").select("username,name,role");
   let el=document.getElementById("techCount"); if(el) el.innerText=(data||[]).length;
   const list=document.getElementById('techList');
-  if(list){list.replaceChildren();for(const t of data||[]){const button=document.createElement('button');button.type='button';button.className='tech-chip';button.textContent=techDisplayName(t)+' · '+getRoleFromDb(t);button.addEventListener('click',()=>openTechDetail(encodeURIComponent(techDisplayName(t))));list.append(button);}}
+  if(list){list.replaceChildren();for(const t of data||[]){const button=document.createElement('button');button.type='button';button.className='tech-chip';button.textContent=techDisplayName(t)+' - '+getRoleFromDb(t);button.addEventListener('click',()=>openTechDetail(encodeURIComponent(techDisplayName(t))));list.append(button);}}
 }
-  async function openTechDetail(enc){
+async function openTechDetail(enc){
   let name=decodeURIComponent(enc);
   let wh=[], jobs=[];
   try{ let r=await supabaseClient.from("warehouse").select("*"); wh=r.data||[]; }catch(e){}
   try{ let r=await supabaseClient.from("jobs").select("*"); jobs=r.data||[]; }catch(e){}
   if(!wh.length){ try{ let r=await supabaseClient.from("inventory").select("*"); wh=r.data||[]; }catch(e){} }
-   let inCustody = wh.filter(function(w){ return normTechKey(w.tech||w.technician||w.assigned_to||w.holder||w.custody||w.tech_name||"")===normTechKey(name); });
-let myJobs = jobs.filter(function(j){ return normTechKey(getJobTech(j))===normTechKey(name); });
+  let inCustody = wh.filter(function(w){ return normTechKey(w.tech||w.technician||w.assigned_to||w.holder||w.custody||w.tech_name||"")===normTechKey(name); });
+  let myJobs = jobs.filter(function(j){ return normTechKey(getJobTech(j))===normTechKey(name); });
   let custodyHtml = "";
   if(inCustody.length){
     for(let i=0;i<inCustody.length;i++){
       let s = inCustody[i].serial || inCustody[i].serial_number || inCustody[i].code || "";
-      custodyHtml += '<span style="background:#eef2ff;padding:4px 8px;border-radius:8px;font-size:12px;display:inline-block;margin:2px">'+s+'</span>';
+      custodyHtml += '<span style="background:#eef2ff;padding:4px 8px;border-radius:8px;font-size:12px;display:inline-block;margin:2px">'+miskEscape(s)+'</span>';
     }
   } else { custodyHtml = '<span>مفيش أجهزة في العهدة</span>'; }
   let jobsHtml = "";
   if(myJobs.length){
     for(let i=0;i<Math.min(10, myJobs.length);i++){
       let j = myJobs[i];
-      jobsHtml += '<div style="border-bottom:1px solid #eee;padding:6px 0;font-size:13px">'+(j.customer_name||j.customer||"")+' - '+(j.serial||"")+' - '+(j.status||"")+'</div>';
+      jobsHtml += '<div style="border-bottom:1px solid #eee;padding:6px 0;font-size:13px">'+miskEscape(j.customer_name||j.customer||"")+' - '+miskEscape(j.serial||"")+' - '+miskEscape(j.status||"")+'</div>';
     }
   } else { jobsHtml = 'مفيش شغل مسجل'; }
   let old=document.getElementById("techDetailModal"); if(old) old.remove();
   let m=document.createElement("div"); m.id="techDetailModal";
   m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px";
   m.innerHTML='<div style="background:#fff;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:14px;padding:16px">'
-    +'<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">👨‍🔧 '+name+'</h3><button onclick="document.getElementById(\'techDetailModal\').remove()" style="background:#ff4757;color:#fff;border:0;border-radius:8px;padding:6px 12px">X</button></div>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">'+miskEscape(name)+'</h3><button onclick="document.getElementById(\'techDetailModal\').remove()" style="background:#ff4757;color:#fff;border:0;border-radius:8px;padding:6px 12px">X</button></div>'
     +'<p><b>في العهدة:</b> '+inCustody.length+' جهاز</p>'
     +'<p><b>شغل مسجل:</b> '+myJobs.length+' شغلانة</p>'
-    +'<button onclick="showTechJobs(\''+enc+'\')" style="width:100%;background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:10px;font-weight:700;margin:8px 0">عرض شغله في القايمة تحت 👇</button>'
-    +'<button onclick="deleteTechSafe(\''+enc+'\')" style="width:100%;background:#dc2626;color:#fff;border:0;border-radius:10px;padding:10px;font-weight:700;margin:4px 0">🗑️ مسح الفني فقط - شغله وعهدته مش هتتمسح</button>'
+    +'<button onclick="showTechJobs(\''+enc+'\')" style="width:100%;background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:10px;font-weight:700;margin:8px 0">عرض شغله في القايمة تحت</button>'
+    +'<button onclick="deleteTechSafe(\''+enc+'\')" style="width:100%;background:#dc2626;color:#fff;border:0;border-radius:10px;padding:10px;font-weight:700;margin:4px 0">مسح الفني فقط - شغله وعهدته مش هتتمسح</button>'
     +'<h4>سيريالات في العهدة:</h4><div>'+custodyHtml+'</div>'
     +'<h4>آخر شغل:</h4><div>'+jobsHtml+'</div></div>';
   m.onclick=function(e){ if(e.target==m) m.remove(); };
   document.body.appendChild(m);
 }
-   async function showTechJobs(enc){
+async function showTechJobs(enc){
   let name=decodeURIComponent(enc);
   let old=document.getElementById("techDetailModal"); if(old) old.remove();
   window.techFilter = name;
@@ -517,68 +506,66 @@ let myJobs = jobs.filter(function(j){ return normTechKey(getJobTech(j))===normTe
   let banner=document.getElementById("techFilterBanner"); if(banner) banner.remove();
   banner=document.createElement("div"); banner.id="techFilterBanner";
   banner.style.cssText="background:#eef2ff;border:1px solid #4f46e5;border-radius:10px;padding:10px;margin:10px 0;display:flex;justify-content:space-between;align-items:center";
-    banner.innerHTML='<b>📋 شغل '+name+' - '+jobs.length+' شغلانة</b>'
-+'<div style="display:flex;gap:8px;margin-top:8px">'
-+'<button onclick="openTransferModal(\''+name.replace(/\'/g,"")+'\')" style="flex:1;background:#dc2626;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:bold">🔀 نقل الشغل</button>'
-+'<button onclick="clearTechFilter()" style="flex:1;background:#eee;border:none;padding:10px;border-radius:8px">❌ إلغاء الفلتر</button>'
-+'</div>';
+  banner.innerHTML='<b>شغل '+miskEscape(name)+' - '+jobs.length+' شغلانة</b>'
+  +'<div style="display:flex;gap:8px;margin-top:8px">'
+  +'<button onclick="openTransferModal(\''+name.replace(/\'/g,"")+'\')" style="flex:1;background:#dc2626;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:bold">نقل الشغل</button>'
+  +'<button onclick="clearTechFilter()" style="flex:1;background:#eee;border:none;padding:10px;border-radius:8px">إلغاء الفلتر</button>'
+  +'</div>';
   list.parentNode.insertBefore(banner, list);
   let html="";
   if(jobs.length){
     for(let i=0;i<jobs.length;i++){
       let j=jobs[i];
-     window._currentTechJobs = jobs;
-      html+='<div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:12px;margin-bottom:8px"><b>'+(j.customer_name||j.customer||"عميل")+'</b> - '+(j.serial||"")+'<br><span style="font-size:13px;color:#555">'+(j.status||"")+' | '+(j.governorate||j.address||"")+'</span></div>';
+      window._currentTechJobs = jobs;
+      html+='<div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:12px;margin-bottom:8px"><b>'+miskEscape(j.customer_name||j.customer||"عميل")+'</b> - '+miskEscape(j.serial||"")+'<br><span style="font-size:13px;color:#555">'+miskEscape(j.status||"")+' | '+miskEscape(j.governorate||j.address||"")+'</span></div>';
     }
   } else { html="<div>مفيش شغل مسجل للفني ده</div>"; }
   list.innerHTML=html;
-    function addBtns(){
- list.querySelectorAll(":scope > div").forEach(function(card,idx){
-  if(!jobs[idx]||card.querySelector(".jobCheck")) return;
-  var cb=document.createElement("input");
-  cb.type="checkbox"; cb.className="jobCheck"; cb.style.cssText="width:20px;height:20px;accent-color:#16a34a;cursor:pointer;position:relative;z-index:5";
-  cb.dataset.jobId=jobs[idx].id;
-  cb.onclick=function(e){ e.stopPropagation(); };
-  card.prepend(cb);
-  var b=document.createElement("button");
-  b.textContent="نقل الأوردر"; b.className="transferBtn";
-  b.style.cssText="display:block;width:100%;margin-top:8px;padding:8px;background:#2563eb;color:#fff;border:0;border-radius:8px;cursor:pointer;position:relative;z-index:5";
-  b.onclick=function(e){
-    e.stopPropagation(); e.preventDefault();
-    window._currentTechJobs=[jobs[idx]];
-    openTransferModal(getJobTech(jobs[idx]));
-    setTimeout(function(){
-      document.querySelectorAll("input[type=checkbox]").forEach(function(c){ if(c.offsetParent) c.checked=true; });
-    },150);
-  };
-  card.appendChild(b);
- });
-}
-addBtns();
-new MutationObserver(addBtns).observe(list,{childList:true,subtree:true});
+  function addBtns(){
+    list.querySelectorAll(":scope > div").forEach(function(card,idx){
+      if(!jobs[idx]||card.querySelector(".jobCheck")) return;
+      var cb=document.createElement("input");
+      cb.type="checkbox"; cb.className="jobCheck"; cb.style.cssText="width:20px;height:20px;accent-color:#16a34a;cursor:pointer;position:relative;z-index:5";
+      cb.dataset.jobId=jobs[idx].id;
+      cb.onclick=function(e){ e.stopPropagation(); };
+      card.prepend(cb);
+      var b=document.createElement("button");
+      b.textContent="نقل الأوردر"; b.className="transferBtn";
+      b.style.cssText="display:block;width:100%;margin-top:8px;padding:8px;background:#2563eb;color:#fff;border:0;border-radius:8px;cursor:pointer;position:relative;z-index:5";
+      b.onclick=function(e){
+        e.stopPropagation(); e.preventDefault();
+        window._currentTechJobs=[jobs[idx]];
+        openTransferModal(getJobTech(jobs[idx]));
+        setTimeout(function(){ document.querySelectorAll("input[type=checkbox]").forEach(function(c){ if(c.offsetParent) c.checked=true; }); },150);
+      };
+      card.appendChild(b);
+    });
+  }
+  addBtns();
+  new MutationObserver(addBtns).observe(list,{childList:true,subtree:true});
   list.scrollIntoView({behavior:"smooth"});
 }
-    function openTransferModal(fromTech){
+function openTransferModal(fromTech){
   let old=document.getElementById("transferModal"); if(old) old.remove();
-   let list = window._currentTechJobs || [];
-if(!list.length){ alert("مفيش أوردرات"); return; }
+  let list = window._currentTechJobs || [];
+  if(!list.length){ alert("مفيش أوردرات"); return; }
   let allTechs=(typeof cachedTechNames!=="undefined"&&cachedTechNames.length?[...cachedTechNames]:[...new Set((typeof allJobs!=="undefined"?allJobs:[]).map(j=>getJobTech(j))).filter(Boolean)]);
   if(!allTechs.length) allTechs=[fromTech];
-   let techOptions=(allTechs.filter(t=>normTechKey(t)!==normTechKey(fromTech)).length?allTechs.filter(t=>normTechKey(t)!==normTechKey(fromTech)):allTechs)
-    .map(t=>'<div onclick="selectTransferTech(this,\''+t.replace(/\'/g,"")+'\')" style="padding:12px;border-bottom:1px solid #eee;cursor:pointer">'+t+'</div>').join("");
-    let jobsHtml=list.map(j=>{
-  let title=(j.customer||j.name||j.title||"أوردر")+" - "+(j.landline||j.phone||j.tel||j.ارضي||j.id||"");
-return '<label style="display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid #eee"><input type="checkbox" class="modal-transfer-check" data-jobid="'+j.id+'" style="width:20px;height:20px"> <span style="font-size:13px">'+title+'</span></label>';
-}).join("");
+  let techOptions=(allTechs.filter(t=>normTechKey(t)!==normTechKey(fromTech)).length?allTechs.filter(t=>normTechKey(t)!==normTechKey(fromTech)):allTechs)
+    .map(t=>'<div onclick="selectTransferTech(this,\''+t.replace(/\'/g,"")+'\')" style="padding:12px;border-bottom:1px solid #eee;cursor:pointer">'+miskEscape(t)+'</div>').join("");
+  let jobsHtml=list.map(j=>{
+    let title=(j.customer||j.name||j.title||"أوردر")+" - "+(j.landline||j.phone||j.tel||j.id||"");
+    return '<label style="display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid #eee"><input type="checkbox" class="modal-transfer-check" data-jobid="'+j.id+'" style="width:20px;height:20px"> <span style="font-size:13px">'+miskEscape(title)+'</span></label>';
+  }).join("");
   let m=document.createElement("div"); m.id="transferModal";
   m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px";
   m.innerHTML='<div style="background:#fff;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:14px;padding:16px">'
-     +'<h3 style="margin:0">🔀 نقل الشغل من '+fromTech+'</h3>'
-     +'<label style="display:flex;gap:8px;align-items:center;background:#fef2f2;padding:10px;border-radius:8px;margin-top:10px"><input type="checkbox" onchange="toggleAllTransfer(this.checked)" style="width:20px;height:20px"> <b>تحديد الكل ('+list.length+' أوردر)</b></label>'
-+'<div style="border:1px solid #ddd;border-radius:10px;max-height:200px;overflow:auto;margin-top:10px">'+jobsHtml+'</div>'
-  +'<div style="margin:14px 0"><b>انقل لـ:</b><div id="transferTechList" style="border:1px solid #ddd;border-radius:10px;max-height:180px;overflow:auto;margin-top:6px">'+techOptions+'</div><p id="selectedTransferTech" style="color:#dc2626;font-weight:bold"></p></div>'
-  +'<div style="display:flex;gap:8px"><button onclick="doTransferJobs(\''+fromTech.replace(/\'/g,"")+'\')" style="flex:1;background:#dc2626;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:bold">نقل المحدد</button>'
-  +'<button onclick="document.getElementById(\'transferModal\').remove()" style="flex:1;background:#eee;border:none;padding:12px;border-radius:10px">إلغاء</button></div></div>';
+    +'<h3 style="margin:0">نقل الشغل من '+miskEscape(fromTech)+'</h3>'
+    +'<label style="display:flex;gap:8px;align-items:center;background:#fef2f2;padding:10px;border-radius:8px;margin-top:10px"><input type="checkbox" onchange="toggleAllTransfer(this.checked)" style="width:20px;height:20px"> <b>تحديد الكل ('+list.length+' أوردر)</b></label>'
+    +'<div style="border:1px solid #ddd;border-radius:10px;max-height:200px;overflow:auto;margin-top:10px">'+jobsHtml+'</div>'
+    +'<div style="margin:14px 0"><b>انقل لـ:</b><div id="transferTechList" style="border:1px solid #ddd;border-radius:10px;max-height:180px;overflow:auto;margin-top:6px">'+techOptions+'</div><p id="selectedTransferTech" style="color:#dc2626;font-weight:bold"></p></div>'
+    +'<div style="display:flex;gap:8px"><button onclick="doTransferJobs(\''+fromTech.replace(/\'/g,"")+'\')" style="flex:1;background:#dc2626;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:bold">نقل المحدد</button>'
+    +'<button onclick="document.getElementById(\'transferModal\').remove()" style="flex:1;background:#eee;border:none;padding:12px;border-radius:10px">إلغاء</button></div></div>';
   m.onclick=function(e){ if(e.target===m) m.remove(); };
   document.body.appendChild(m);
   window._transferTo="";
@@ -589,12 +576,10 @@ function selectTransferTech(el,tech){
   el.style.background="#fee2e2";
   document.getElementById("selectedTransferTech").textContent="هتنقل لـ: "+tech;
 }
-function toggleAllTransfer(checked){
-  document.querySelectorAll(".modal-transfer-check").forEach(c=>c.checked=checked);
-}
- async function doTransferJobs(fromTech){
+function toggleAllTransfer(checked){ document.querySelectorAll(".modal-transfer-check").forEach(c=>c.checked=checked); }
+async function doTransferJobs(fromTech){
   let selected=[...document.querySelectorAll(".modal-transfer-check:checked")].map(c=>c.dataset.jobid);
-  if(!selected.length){ alert("علّم على أوردر واحد على الأقل"); return; }
+  if(!selected.length){ alert("علم على أوردر واحد على الأقل"); return; }
   if(!window._transferTo){ alert("اختر الفني اللي هتنقله الأول"); return; }
   if(!confirm("هنقل "+selected.length+" أوردر من "+fromTech+" لـ "+window._transferTo+" ؟")) return;
   for(let i=0;i<selected.length;i+=100){
@@ -602,7 +587,7 @@ function toggleAllTransfer(checked){
     let {error}=await supabaseClient.from("jobs").update({tech:window._transferTo}).in("id",chunk);
     if(error){ alert("حصل خطأ في النقل: "+error.message); return; }
   }
-  alert("تم النقل ✅");
+  alert("تم النقل");
   document.getElementById("transferModal").remove();
   showTechJobs(encodeURIComponent(fromTech));
 }
@@ -615,7 +600,7 @@ function renderJobs(){
   let list=document.getElementById("jobsList"); if(!list) return;
   let mine=myJobsBase();
   let jobs=[...mine];
-    if(window.techFilter){ jobs=jobs.filter(function(j){ return normTechKey(getJobTech(j))===normTechKey(window.techFilter); }); }
+  if(window.techFilter){ jobs=jobs.filter(function(j){ return normTechKey(getJobTech(j))===normTechKey(window.techFilter); }); }
   if(activeFilter==="done") jobs=jobs.filter(j=>j.status==="تم التسليم");
   if(activeFilter==="pending") jobs=jobs.filter(j=>j.status!=="تم التسليم" && !["تأجيل","لم يتم الرد","رفض الزيارة"].includes(j.status));
   if(activeFilter==="problem") jobs=jobs.filter(j=>["تأجيل","لم يتم الرد","رفض الزيارة"].includes(j.status));
@@ -626,11 +611,11 @@ function renderJobs(){
   let show=jobs.slice(0, visibleCount);
   list.replaceChildren();
   for(const j of show){
-   const card=document.createElement('article');card.className='job';card.style.cursor='pointer';card.addEventListener('click',()=>openDetails(j.id));
+    const card=document.createElement('article');card.className='job';card.style.cursor='pointer';card.addEventListener('click',()=>openDetails(j.id));
     const button=document.createElement('button');button.type='button';button.className='job-open';
-    button.textContent=`${j.customer_name||'عميل غير محدد'} · ${j.order||'—'}`;button.addEventListener('click',()=>openDetails(j.id));card.append(button);
+    button.textContent=`${j.customer_name||'عميل غير محدد'} - ${j.order||'-'}`;button.addEventListener('click',()=>openDetails(j.id));card.append(button);
     const meta=document.createElement('div');meta.className='meta';
-    meta.textContent=`الكود: ${j.code||'—'}\nالعنوان: ${j.address||'—'}\nالأرضي: ${j.landline||'—'} | الموبايل: ${j.mobile||'—'}\nالفني: ${getJobTech(j)||'غير مسند'} | الجهاز: ${j.device||'—'}\nالسيريال: ${j.serial||'غير مسجل'}\n${j.comment||''}`;
+    meta.textContent=`الكود: ${j.code||'-'}\nالعنوان: ${j.address||'-'}\nالأرضي: ${j.landline||'-'} | الموبايل: ${j.mobile||'-'}\nالفني: ${getJobTech(j)||'غير مسند'} | الجهاز: ${j.device||'-'}\nالسيريال: ${j.serial||'غير مسجل'}\n${j.comment||''}`;
     card.append(meta);const badge=document.createElement('span');badge.className='badge';badge.textContent=j.status||'جديد';card.append(badge);list.append(card);
   }
   if(!show.length){const message=document.createElement('p');message.className='empty-state';message.textContent='لا توجد مهام مطابقة';list.append(message);}
@@ -650,7 +635,7 @@ function showTab(tab, el){
   if(tab==="problem") activeFilter="problem";
   if(tab==="warehouse") renderWarehouseList();
   if(tab!=="warehouse") renderJobs();
-     if(tab=="archive"){ loadArchive(); }
+  if(tab=="archive"){ loadArchive(); }
 }
 function showLeftAlert(){
   let box=document.getElementById("leftTechAlerts"); if(!box) return;
@@ -658,31 +643,24 @@ function showLeftAlert(){
 }
 function openDetails(id){
   let j = (window.allJobs || allJobs || []).find(x => String(x.id) === String(id));
-  if(!j && typeof archivedJobs !== 'undefined' && Array.isArray(archivedJobs)){
-    j = archivedJobs.find(x => String(x.id) === String(id));
-  }
+  if(!j && typeof archivedJobs !== 'undefined' && Array.isArray(archivedJobs)){ j = archivedJobs.find(x => String(x.id) === String(id)); }
   if(!j) return;
   currentDetailId = j.id;
-  // التفاصيل جوة #appPage جوة #workspaceContent
-  // لو احنا في صفحة قيد الانتظار / التنبيهات / التحليلات، الحاوية دي بتبقى hidden
-  // فلازم نظهرها الأول، وإلا التفاصيل هتتفتح بس مش هتبان
   document.getElementById("dedicatedView")?.classList.add("hidden");
-document.getElementById("workspaceContent")?.classList.remove("hidden");
+  document.getElementById("workspaceContent")?.classList.remove("hidden");
   document.getElementById("appPage")?.classList.remove("hidden");
   const det = document.getElementById("details");
   if(!det) return;
   det.style.display = "block";
   document.getElementById("dTitle").innerText = j.customer_name || "";
   document.getElementById("dCustomer").innerText = j.customer_name || "";
-  document.getElementById("dMeta").textContent = `العنوان: ${j.address || ""}\nالأوردر: ${j.order || ""}\nالأرضي: ${j.landline || ""}\nالموبايل: ${j.mobile || ""}\nالفني: ${typeof getJobTech === "function" ? getJobTech(j) : (window.MiskDomain ? window.MiskDomain.tech(j) : "")}\nالجهاز: ${j.device || ""}\nالحالة: ${j.status || ""}`;
+  document.getElementById("dMeta").textContent = `العنوان: ${j.address || ""}\nالأوردر: ${j.order || ""}\nالأرضي: ${j.landline || ""}\nالموبايل: ${j.mobile || ""}\nالفني: ${typeof getJobTech === "function" ? getJobTech(j) : ""}\nالجهاز: ${j.device || ""}\nالحالة: ${j.status || ""}`;
   document.getElementById("dComment").innerText = j.comment || "";
   document.getElementById("dSerial").value = j.serial || "";
   if(typeof renderPhotos === "function") renderPhotos(j);
-  document.getElementById("dUpDownBtn").innerText = j.up_down ? `⬆️ Up / ⬇️ Down: ${j.up_down} ✅` : "⬆️ Up / ⬇️ Down *";
-  document.getElementById("dRecipientBtn").innerText = j.recipient ? `👤 المستلم: ${j.recipient} ✅` : "👤 المستلم *";
-  // det.scrollIntoView({behavior:"smooth",block:"start"});
+  document.getElementById("dUpDownBtn").innerText = j.up_down ? `Up / Down: ${j.up_down}` : "Up / Down *";
+  document.getElementById("dRecipientBtn").innerText = j.recipient ? `المستلم: ${j.recipient}` : "المستلم *";
 }
-
 function closeDetails(){ document.getElementById("details").style.display="none" }
 function renderPhotos(j){
   let box=document.getElementById("dPhotos");
@@ -698,21 +676,21 @@ function renderPhotos(j){
 }
 function showPhoto(url){ document.getElementById("photoModalImg").src=url; document.getElementById("photoModal").style.display="flex"; photoRot=0 }
 function rotatePhotoModal(){ photoRot=(photoRot+90)%360; document.getElementById("photoModalImg").style.transform=`rotate(${photoRot}deg)` }
-function openPhotoCam(i){ currentPhotoSlot=i; document.getElementById("photoCamTitle").innerText="📷 صور "+["وش الجهاز","ضهر الجهاز","الايصال والبطاقة"][i]; document.getElementById("photoCamModal").style.display="flex" }
+function openPhotoCam(i){ currentPhotoSlot=i; document.getElementById("photoCamTitle").innerText="صور "+["وش الجهاز","ضهر الجهاز","الايصال والبطاقة"][i]; document.getElementById("photoCamModal").style.display="flex" }
 function closePhotoCam(){ document.getElementById("photoCamModal").style.display="none" }
 function capturePhoto(){ document.getElementById("photoInput").click() }
 function openPhotoFile(){ document.getElementById("photoGalleryInput").click() }
 function openUpDownOnly(id, cust){ currentUpDownJobId=id; document.getElementById("upDownCustomer").innerText=cust; document.getElementById("upDownModal").style.display="flex" }
 function closeUpDown(){ document.getElementById("upDownModal").style.display="none" }
-function chooseUpDown(v){ upDownMap[currentUpDownJobId]=v; document.getElementById("upDownModal").style.display="none"; let j=allJobs.find(x=>String(x.id)===String(currentUpDownJobId)); if(j) j.up_down=v; document.getElementById("dUpDownBtn").innerText=`⬆️ Up / ⬇️ Down: ${v} ✅`; alert("تم تسجيل: "+v) }
+function chooseUpDown(v){ upDownMap[currentUpDownJobId]=v; document.getElementById("upDownModal").style.display="none"; let j=allJobs.find(x=>String(x.id)===String(currentUpDownJobId)); if(j) j.up_down=v; document.getElementById("dUpDownBtn").innerText=`Up / Down: ${v}`; alert("تم تسجيل: "+v) }
 function openRecipientOnly(id, cust){ currentRecipientJobId=id; document.getElementById("recipientCustomer").innerText=cust; document.getElementById("recipientModal").style.display="flex" }
 function chooseRecipient(v){
   if(v==="الرجوع"){ document.getElementById("recipientModal").style.display="none"; return }
   recipientMap[currentRecipientJobId]=v; document.getElementById("recipientModal").style.display="none";
   let j=allJobs.find(x=>String(x.id)===String(currentRecipientJobId)); if(j) j.recipient=v;
-  document.getElementById("dRecipientBtn").innerText=`👤 المستلم: ${v} ✅`; alert("المستلم: "+v);
+  document.getElementById("dRecipientBtn").innerText=`المستلم: ${v}`; alert("المستلم: "+v);
 }
-function clearRecipientChoice(){ delete recipientMap[currentRecipientJobId]; document.getElementById("recipientModal").style.display="none"; document.getElementById("dRecipientBtn").innerText="👤 المستلم *"; alert("تم مسح المستلم") }
+function clearRecipientChoice(){ delete recipientMap[currentRecipientJobId]; document.getElementById("recipientModal").style.display="none"; document.getElementById("dRecipientBtn").innerText="المستلم *"; alert("تم مسح المستلم") }
 function openStatusModal(id, cust){
   currentStatusJobId=id; currentStatusCustomer=cust;
   document.getElementById("statusCustomer").innerText=cust;
@@ -743,18 +721,18 @@ async function isSerialInWarehouse(serial){
   const { data } = await supabaseClient.from(WAREHOUSE_TABLE).select('serial').eq('serial', serial).maybeSingle();
   return !!data;
 }
-  async function saveSerial(id){
+async function saveSerial(id){
   let j=allJobs.find(x=>String(x.id)===String(id)); if(!j) return;
   let serial=cleanSerial(document.getElementById("dSerial").value);
   if(!serial) return alert("اكتب السيريال الأول");
-    if(!(await isSerialInWarehouse(serial))) return alert("السيريال ده مش موجود في المخزن! راجع السيريال");
+  if(!(await isSerialInWarehouse(serial))) return alert("السيريال ده مش موجود في المخزن! راجع السيريال");
   let up=j.up_down||upDownMap[id];
   let rec=j.recipient||recipientMap[id];
   if(!up) return alert("اختار Up / Down الأول");
   if(!rec) return alert("اختار المستلم الأول");
-  if(!j.photo1) return alert("📷 صور وش الجهاز الأول - اجباري");
-  if(!j.photo2) return alert("📷 صور ضهر الجهاز الأول - اجباري");
-  if(!j.photo3) return alert("📷 صور الايصال والبطاقة الأول - اجباري");
+  if(!j.photo1) return alert("صور وش الجهاز الأول - اجباري");
+  if(!j.photo2) return alert("صور ضهر الجهاز الأول - اجباري");
+  if(!j.photo3) return alert("صور الايصال والبطاقة الأول - اجباري");
   let payload={serial, up_down:up, recipient:rec, status:"تم التسليم"};
   let r1=await supabaseClient.from(TABLE).update({...payload, delivered_at:new Date().toISOString(), delivered_date:todayStr()}).eq("id", id);
   if(r1.error){
@@ -765,9 +743,9 @@ async function isSerialInWarehouse(serial){
   await registerDeliveredInWarehouse(j, serial);
   await loadWarehouse();
   closeDetails(); renderJobs();
-  let txt="تم التسليم ✅ - السيريال: "+serial+" - العميل: "+(j.customer_name||j.customer||"")+" - بتاريخ "+todayStr();
+  let txt="تم التسليم - السيريال: "+serial+" - العميل: "+(j.customer_name||j.customer||"")+" - بتاريخ "+todayStr();
   let phone=getFollowerPhone();
-  let msgAfter="✅ تم التسليم - اتسجل في المخزن عند الأدمن بالسيريال "+serial+" وتاريخ "+todayStr()+" واتشال من عهدتك";
+  let msgAfter="تم التسليم - اتسجل في المخزن عند الأدمن بالسيريال "+serial+" وتاريخ "+todayStr()+" واتشال من عهدتك";
   let shown=false;
   let showMsg=function(){ if(shown) return; shown=true; alert(msgAfter); };
   if(!phone){ alert(txt); } else {
@@ -812,7 +790,7 @@ async function addJob(){
     let r2 = await insertJobSafe(payload2);
     if(r2.error){ alert("مش اتحفظ، السبب: "+r2.error.message); return; }
   }
-  alert("تمت الإضافة ✅ - هتلاقيه في قيد الانتظار");
+  alert("تمت الإضافة - هتلاقيه في قيد الانتظار");
   ["a_customer","a_landline","a_mobile","a_code","a_address","a_order"].forEach(id=>{ let e=document.getElementById(id); if(e) e.value=""; });
   activeFilter="pending"; visibleCount=10;
   await loadJobs();
@@ -883,17 +861,17 @@ async function uploadSheetFast(){
             let chunk3 = chunk.map(({tech, ...rest})=>rest);
             let r3 = await supabaseClient.from(TABLE).insert(chunk3);
             if(!r3.error) total+=chunk3.length;
-            else { alert("خطأ: "+r3.error.message); console.log(r3.error); }
+            else { alert("خطأ: "+r3.error.message); }
           } else total+=chunk2.length;
         } else total+=chunk.length;
         if(progBar) progBar.style.width = Math.round(((i+chunk.length)/Math.max(1,toInsert.length))*100)+"%";
         document.getElementById("uploadMsg").innerText=`جاري... تم رفع ${total} - ملف ${f.name}`;
       }
     }
-  }catch(e){ alert("خطأ في الرفع: "+e.message); console.log(e); }
+  }catch(e){ alert("خطأ في الرفع: "+e.message); }
   if(prog) prog.style.display="none";
   if(progBar) progBar.style.width="0%";
-  document.getElementById("uploadMsg").innerText=`تم رفع ${total} أوردر - وتخطينا ${skipped} مكرر ✅`;
+  document.getElementById("uploadMsg").innerText=`تم رفع ${total} أوردر - وتخطينا ${skipped} مكرر`;
   autoOn = true;
   if(btnAuto){ btnAuto.textContent="إيقاف"; btnAuto.style.background="#fee2e2"; btnAuto.style.color="#dc2626"; }
   loadJobs();
@@ -906,7 +884,7 @@ async function loadArchive(){
     let dates=[...new Set(archivedJobs.map(a=>a.archive_date||fmtDate(a.created_at)))];
     sel.innerHTML=`<option value="">كل الأيام</option>`+dates.map(d=>`<option value="${d}">${d}</option>`).join("");
   }
-    renderArchive();
+  renderArchive();
 }
 async function archiveOldJobs(){
   if(!userObj.isAdmin) return alert("الأدمن بس");
@@ -923,7 +901,7 @@ async function archiveOldJobs(){
     device: j.device, tech: getJobTech(j), tech_name: getJobTech(j),
     status: j.status, serial: j.serial||"", comment: j.comment||"",
     date: j.date||date, archive_date: date,
-        recipient: j.recipient||"", up_down: j.up_down||"", photo1: j.photo1||"", photo2: j.photo2||"", photo3: j.photo3||"", delivered_at: j.delivered_at||"", delivered_date: j.delivered_date||""
+    recipient: j.recipient||"", up_down: j.up_down||"", photo1: j.photo1||"", photo2: j.photo2||"", photo3: j.photo3||"", delivered_at: j.delivered_at||"", delivered_date: j.delivered_date||""
   }));
   for(let i=0;i<rows.length;i+=500){
     let chunk = rows.slice(i, i+500);
@@ -935,28 +913,22 @@ async function archiveOldJobs(){
     }
   }
   let ids = toArchive.map(j => j.id);
-  for(let i=0;i<ids.length;i+=500){
-    await supabaseClient.from(TABLE).delete().in("id", ids.slice(i, i+500));
-  }
-  alert("تمام ✅ اترشف " + toArchive.length + " أوردر ليوم " + date + " - واليومي بقى فاضي");
+  for(let i=0;i<ids.length;i+=500){ await supabaseClient.from(TABLE).delete().in("id", ids.slice(i, i+500)); }
+  alert("تمام اترشف " + toArchive.length + " أوردر ليوم " + date + " - واليومي بقى فاضي");
   await loadJobs();
   await loadArchive();
 }
-  function getArchiveRows(date){
+function getArchiveRows(date){
   date = date || document.getElementById("archiveDate").value || todayStr();
-  let all = (typeof archivedJobs !== "undefined" && archivedJobs.length) ? archivedJobs : (typeof jobs !== "undefined" ? jobs : []);
-  if(!userObj?.isAdmin && userObj?.name){
-    all = all.filter(a=> normTechKey(getJobTech(a))===normTechKey(userObj.name));
-  }
+  let all = (typeof archivedJobs !== "undefined" && archivedJobs.length) ? archivedJobs : [];
+  if(!userObj?.isAdmin && userObj?.name){ all = all.filter(a=> normTechKey(getJobTech(a))===normTechKey(userObj.name)); }
   return all.filter(a => (a.archive_date || fmtDate(a.created_at)) === date);
 }
 function renderArchive(){
   let sel = document.getElementById("archiveDate");
   if(!sel) return;
-  let all = (typeof archivedJobs !== "undefined" && archivedJobs.length) ? archivedJobs : (typeof jobs !== "undefined" ? jobs : []);
-  if(!userObj?.isAdmin && userObj?.name){
-    all = all.filter(a=> normTechKey(getJobTech(a))===normTechKey(userObj.name));
-  }
+  let all = (typeof archivedJobs !== "undefined" && archivedJobs.length) ? archivedJobs : [];
+  if(!userObj?.isAdmin && userObj?.name){ all = all.filter(a=> normTechKey(getJobTech(a))===normTechKey(userObj.name)); }
   let dates = [...new Set(all.map(a => a.archive_date || fmtDate(a.created_at)).filter(Boolean))].sort().reverse();
   let cur = sel.value;
   sel.innerHTML = `<option value="">كل الأيام</option>` + dates.map(d => `<option value="${d}" ${d===cur?"selected":""}>${d}</option>`).join("");
@@ -969,13 +941,13 @@ function renderArchive(){
   if(document.getElementById("aUpdated")) document.getElementById("aUpdated").innerText = updated;
   if(document.getElementById("aEmpty")) document.getElementById("aEmpty").innerText = empty;
   if(document.getElementById("archiveSummary")) document.getElementById("archiveSummary").innerText = `اليوم ${date} - الاجمالي: ${rows.length} | تم: ${done} | ابديت: ${updated} | فاضي: ${empty}`;
-    if(document.getElementById("archiveSheetsList")) document.getElementById("archiveSheetsList").innerHTML = rows.length ? rows.map((r,idx) => `<div style="font-size:13px;padding:8px;border-bottom:1px solid #eee">👤 ${r.customer_name||""} - ${r.order||""} | ${r.status||"جديد"} | ${r.serial||"لسه"}<div style="display:flex;gap:6px;margin-top:6px">${[r.photo1,r.photo2,r.photo3].filter(Boolean).map(p=>`<img src="${p}" onclick="window.open('${p}','_blank')" style="width:70px;height:70px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid #ddd">`).join("")}</div><button onclick="shareArchiveTicket(${idx})" style="margin-top:6px;background:#25D366;color:#fff;border:0;padding:6px 12px;border-radius:8px;cursor:pointer">📤 شير التيكت بالصور</button></div>`).join("") : `<p style="text-align:center;color:#999">مفيش شغل في اليوم ده</p>`;
+  if(document.getElementById("archiveSheetsList")) document.getElementById("archiveSheetsList").innerHTML = rows.length ? rows.map((r,idx) => `<div style="font-size:13px;padding:8px;border-bottom:1px solid #eee">${miskEscape(r.customer_name||"")} - ${miskEscape(r.order||"")} | ${miskEscape(r.status||"جديد")} | ${miskEscape(r.serial||"لسه")}<div style="display:flex;gap:6px;margin-top:6px">${[r.photo1,r.photo2,r.photo3].filter(Boolean).map(p=>`<img src="${p}" onclick="window.open('${p}','_blank')" style="width:70px;height:70px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid #ddd">`).join("")}</div><button onclick="shareArchiveTicket(${idx})" style="margin-top:6px;background:#25D366;color:#fff;border:0;padding:6px 12px;border-radius:8px;cursor:pointer">شير التيكت بالصور</button></div>`).join("") : `<p style="text-align:center;color:#999">مفيش شغل في اليوم ده</p>`;
 }
-  async function shareArchiveTicket(idx){
+async function shareArchiveTicket(idx){
   let date = document.getElementById("archiveDate").value || todayStr();
   let rows = getArchiveRows(date);
   let r = rows[idx]; if(!r) return;
-  let txt = `📋 تيكت - ${r.customer_name||""}\nالأوردر: ${r.order||""}\nالأرضي: ${r.landline||""}\nالموبايل: ${r.mobile||""}\nالفني: ${getJobTech(r)}\nالسيريال: ${r.serial||"لسه"}\nالحالة: ${r.status||"جديد"}\nالكومنت: ${r.comment||""}\nالتاريخ: ${r.archive_date||""}\n\nالصور:\n${[r.photo1,r.photo2,r.photo3].filter(Boolean).join("\n")}`;
+  let txt = `تيكت - ${r.customer_name||""}\nالأوردر: ${r.order||""}\nالأرضي: ${r.landline||""}\nالموبايل: ${r.mobile||""}\nالفني: ${getJobTech(r)}\nالسيريال: ${r.serial||"لسه"}\nالحالة: ${r.status||"جديد"}\nالكومنت: ${r.comment||""}\nالتاريخ: ${r.archive_date||""}\n\nالصور:\n${[r.photo1,r.photo2,r.photo3].filter(Boolean).join("\n")}`;
   let photos = [r.photo1,r.photo2,r.photo3].filter(Boolean);
   try{
     if(navigator.share && photos.length){
@@ -983,14 +955,11 @@ function renderArchive(){
       for(let u of photos){
         try{ let res = await fetch(u); let blob = await res.blob(); files.push(new File([blob], "photo.jpg", {type: blob.type||"image/jpeg"})); }catch(e){}
       }
-      if(files.length && navigator.canShare && navigator.canShare({files})){
-        await navigator.share({title: "تيكت "+r.order, text: txt, files});
-        return;
-      }
+      if(files.length && navigator.canShare && navigator.canShare({files})){ await navigator.share({title: "تيكت "+r.order, text: txt, files}); return; }
     }
     if(navigator.share){ await navigator.share({title: "تيكت "+r.order, text: txt}); return; }
   }catch(e){}
-  try{ await navigator.clipboard.writeText(txt); alert("اتنسخ التيكت بالصور ✅ - الصقه في الواتساب"); }
+  try{ await navigator.clipboard.writeText(txt); alert("اتنسخ التيكت بالصور - الصقه في الواتساب"); }
   catch(e){ prompt("انسخ التيكت:", txt); }
 }
 function exportArchive(mode){
@@ -1025,12 +994,12 @@ async function downloadEndOfDay(){
   let wb1Bin=XLSX.write(wb1,{bookType:"xlsx", type:"array"});
   folder.file(`تم-التسليم-${date}.xlsx`, wb1Bin);
   let ws2=XLSX.utils.json_to_sheet(updated.map(r=>({العميل:r.customer_name, الأوردر:r.order, الأرضي:r.landline, الفني:getJobTech(r), الحالة:r.status, الكومنت:r.comment, السيريال:r.serial||""})));
-  let wb2=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb2, ws2, "تأجيل-ابدیت");
+  let wb2=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb2, ws2, "تأجيل-ابديت");
   let wb2Bin=XLSX.write(wb2,{bookType:"xlsx", type:"array"});
-  folder.file(`تأجيل-ابدیت-${date}.xlsx`, wb2Bin);
+  folder.file(`تأجيل-ابديت-${date}.xlsx`, wb2Bin);
   let blob=await zip.generateAsync({type:"blob"});
   let a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`انهاء-اليوم-${date}.zip`; a.click();
-  alert(`✅ نزل فولدر ${date} جواه شيتين:\n1. تم التسليم (${done.length})\n2. تأجيل / أبديت (${updated.length})\nعلى اللاب توب`);
+  alert(`نزل فولدر ${date} جواه شيتين:\n1. تم التسليم (${done.length})\n2. تأجيل / أبديت (${updated.length})`);
 }
 async function deleteOneJob(){
   if(!userObj.isAdmin) return alert("الأدمن بس");
@@ -1072,18 +1041,16 @@ async function deleteAllDataSuper(){
     await deleteTableAll(TABLE);
     await deleteTableAll(ARCHIVE_TABLE);
     await deleteTableAll(WAREHOUSE_TABLE);
-  }catch(e){
-    return alert("خطأ في مسح كل حاجة: "+e.message+" - اتأكد ان صلاحية Delete مفتوحة في Supabase للـ 3 جداول");
-  }
+  }catch(e){ return alert("خطأ في مسح كل حاجة: "+e.message); }
   allJobs=[]; archivedJobs=[]; allWarehouse=[];
   renderJobs(); renderWarehouse();
-  alert("تم مسح كل حاجة ✅ - الشغل والأرشيف والمخزن بقوا فاضيين");
+  alert("تم مسح كل حاجة - الشغل والأرشيف والمخزن بقوا فاضيين");
 }
 function saveFollowerPhone(){
   let v=document.getElementById("followerPhone").value.trim();
   try{ localStorage.setItem("misk_follower_"+todayStr(), v); }catch(e){}
   try{ localStorage.setItem("misk_follower_phone", v); }catch(e){}
-  document.getElementById("followerMsg").innerText=v ? "✅ اتحفظ رقم المتابع: "+v : "";
+  document.getElementById("followerMsg").innerText=v ? "اتحفظ رقم المتابع: "+v : "";
 }
 function clearFollowerPhone(){
   try{ localStorage.removeItem("misk_follower_"+todayStr()); }catch(e){}
@@ -1092,17 +1059,12 @@ function clearFollowerPhone(){
   document.getElementById("followerMsg").innerText="تم مسح رقم المتابع";
 }
 function getFollowerPhone(){
-  try{
-    return localStorage.getItem("misk_follower_"+todayStr()) || localStorage.getItem("misk_follower_phone") || "";
-  }catch(e){ return ""; }
+  try{ return localStorage.getItem("misk_follower_"+todayStr()) || localStorage.getItem("misk_follower_phone") || ""; }catch(e){ return ""; }
 }
 function loadFollowerPhone(){
   let v = getFollowerPhone();
   let el = document.getElementById("followerPhone");
-  if(el && v){
-    el.value = v;
-    document.getElementById("followerMsg").innerText = "✅ اتحفظ رقم المتابع: " + v;
-  }
+  if(el && v){ el.value = v; document.getElementById("followerMsg").innerText = "اتحفظ رقم المتابع: " + v; }
 }
 loadFollowerPhone();
 function doAttendance(){
@@ -1113,7 +1075,7 @@ function doAttendance(){
 function getLiveLocation(){
   if(!navigator.geolocation) return alert("المتصفح مش بيدعم اللوكيشن");
   navigator.geolocation.getCurrentPosition(p=>{
-    document.getElementById("mapLocText").innerText=`📍 ${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`;
+    document.getElementById("mapLocText").innerText=`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`;
   }, ()=>alert("افتح اللوكيشن من المتصفح"));
 }
 function openManatee(id){ window.open("https://play.google.com/store/search?q=manatee+barcode+scanner&c=apps","_blank") }
@@ -1131,7 +1093,7 @@ function sendToFollowerOnly(){
   window.open(waLink, "_blank");
   document.getElementById("lockConfirmBox").style.display="block";
 }
-function confirmSendYes(){ document.getElementById("sendLockModal").style.display="none"; alert("تمام ✅") }
+function confirmSendYes(){ document.getElementById("sendLockModal").style.display="none"; alert("تمام") }
 function confirmSendNo(){ document.getElementById("sendLockModal").style.display="none" }
 function closeLockBack(){ document.getElementById("sendLockModal").style.display="none" }
 async function compressImage(file){
@@ -1177,9 +1139,7 @@ document.getElementById("photoInput")?.addEventListener("change", async e=>{
     if(upRes.error) alert("الصورة اترفعت بس متحفظتش - جرب تاني: "+upRes.error.message);
     if(jj) jj["photo"+(currentPhotoSlot+1)]=url;
     renderPhotos(jj);
-  } else {
-    alert("الصورة متحملتش - اتأكد من النت وجرب تاني");
-  }
+  } else { alert("الصورة متحملتش - اتأكد من النت وجرب تاني"); }
   if(banner) banner.style.display="none";
   closePhotoCam();
 });
@@ -1198,9 +1158,7 @@ document.getElementById("photoGalleryInput")?.addEventListener("change", async e
     if(upRes.error) alert("الصورة اترفعت بس متحفظتش - جرب تاني: "+upRes.error.message);
     if(jj) jj["photo"+(currentPhotoSlot+1)]=url;
     renderPhotos(jj);
-  } else {
-    alert("الصورة متحملتش - اتأكد من النت وجرب تاني");
-  }
+  } else { alert("الصورة متحملتش - اتأكد من النت وجرب تاني"); }
   if(banner) banner.style.display="none";
   closePhotoCam();
 });
@@ -1220,7 +1178,7 @@ window.addEventListener("load", ()=>{
   const fpEl=document.getElementById("followerPhone");
   const fpMsg=document.getElementById("followerMsg");
   if(fp && fpEl) fpEl.value=fp;
-  if(fp && fpMsg) fpMsg.innerText="✅ رقم المتابع المحفوظ: "+fp;
+  if(fp && fpMsg) fpMsg.innerText="رقم المتابع المحفوظ: "+fp;
 });
 function normName(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,' '); }
 function getCustodyForTech(techName){
@@ -1246,7 +1204,7 @@ async function saveTechnician(){
     }
   }
   const custody = getCustodyForTech(name);
-  document.getElementById('techMsg').textContent = 'تم اضافة ' + name + ' ✅ - على عهدته دلوقتي ' + custody.length + ' جهاز - اليوزر: ' + name + ' أو ' + phone;
+  document.getElementById('techMsg').textContent = 'تم اضافة ' + name + ' - على عهدته دلوقتي ' + custody.length + ' جهاز - اليوزر: ' + name + ' أو ' + phone;
   loadTechCount(); loadTechNames();
   setTimeout(closeAddTech, 1500);
 }
@@ -1259,7 +1217,6 @@ function openAddTodayJobs(){
   if(boxes[0]) boxes[0].classList.add('open');
   const el=document.getElementById('a_customer');
   if(el) el.focus();
-  if(typeof window.MiskDashboard?.show==='function'){ /* stay on current view, admin box is inside appPage */ }
   alert("اكتب مهام اليوم - هتظهر في قيد الانتظار");
 }
 async function archiveTodayJobs(){
@@ -1280,7 +1237,7 @@ async function archiveTodayJobs(){
   }
   let ids=filtered.map(j=>j.id);
   for(let i=0;i<ids.length;i+=500){ await supabaseClient.from(TABLE).delete().in("id",ids.slice(i,i+500)); }
-  alert("تم ✅ اترشف "+filtered.length+" أوردر من اليوم "+date);
+  alert("تم اترشف "+filtered.length+" أوردر من اليوم "+date);
   await loadJobs(); await loadArchive();
 }
 async function transferOneSerial(){
@@ -1296,7 +1253,7 @@ async function transferOneSerial(){
   let hist=(ex.comment||"")+` | نقل سيريال واحد من ${from} إلى ${to} بتاريخ ${todayStr()}`;
   let {error}=await supabaseClient.from(WAREHOUSE_TABLE).update({tech:to,comment:hist}).eq("id",ex.id);
   if(error) return alert("خطأ: "+error.message);
-  alert("تم ✅ نقل سيريال "+serial+" إلى "+to);
+  alert("تم نقل سيريال "+serial+" إلى "+to);
   loadWarehouse();
 }
 async function deleteTechSafe(enc){
@@ -1313,7 +1270,7 @@ async function deleteTechSafe(enc){
   }
   cachedTechNames=cachedTechNames.filter(n=>normTechKey(n)!==normTechKey(name));
   const m=document.getElementById("techDetailModal"); if(m) m.remove();
-  alert("تم مسح الفني "+name+" ✅ - شغله وعهدته محفوظين");
+  alert("تم مسح الفني "+name+" - شغله وعهدته محفوظين");
   loadTechCount(); loadTechNames();
 }
 async function silentRefreshNow(){
@@ -1337,10 +1294,7 @@ setInterval(()=>{
   const el = document.getElementById("silentCount");
   silentSec--;
   if(el) el.textContent = silentSec;
-  if(silentSec <= 0){
-    silentSec = 30;
-    silentRefreshNow();
-  }
+  if(silentSec <= 0){ silentSec = 30; silentRefreshNow(); }
 }, 1000);
 /* ============ المخزن الجديد - عرض الجدول ============ */
 async function getInvTechs(){
@@ -1354,7 +1308,6 @@ async function getInvTechs(){
   let fromJobs = allJobs.map(j=> getJobTech(j)).filter(Boolean);
   return [...new Set([...fromWh, ...fromJobs])].sort();
 }
-
 function renderInventoryPage(){
   let box = document.getElementById("inventoryPage");
   if(!box) return;
@@ -1366,7 +1319,6 @@ function renderInventoryPage(){
   let techF = document.getElementById("invFilterTech")?.value || "";
   if(search) inCustody = inCustody.filter(w=> String(w.serial||"").toLowerCase().includes(search) || String(w.tech||"").toLowerCase().includes(search));
   if(techF) inCustody = inCustody.filter(w=> normTechKey(w.tech)===normTechKey(techF));
-
   box.innerHTML = `
   <div class="inv-metrics">
     <div class="inv-metric"><strong>${list.length}</strong><small>إجمالي المخزن</small></div>
@@ -1375,7 +1327,7 @@ function renderInventoryPage(){
   </div>
   <div class="inv-actions">
     <button class="primary" onclick="openAddSerialModal()">+ إضافة سيريال</button>
-    <button class="primary" onclick="openTransferSerialModal()">⇄ نقل سيريال</button>
+    <button class="primary" onclick="openTransferSerialModal()">نقل سيريال</button>
   </div>
   <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
     <input id="invSearch" placeholder="ابحث بسيريال أو اسم فني..." oninput="renderInventoryPage()" style="flex:1;min-width:180px" value="${miskEscape(search)}">
@@ -1384,7 +1336,6 @@ function renderInventoryPage(){
   <div id="inventoryTableWrap"><table id="inventoryTable"><thead><tr><th>السيريال</th><th>اسم الفني</th><th>الموديل</th><th>المحافظة</th><th>الحالة</th><th>تاريخ الاستلام</th></tr></thead>
   <tbody>${inCustody.map(w=>`<tr><td>${miskEscape(w.serial)}</td><td>${miskEscape(w.tech||"")}</td><td>${miskEscape(w.model||"")}</td><td>${miskEscape(w.province||"")}</td><td><span class="status-badge success">في العهدة</span></td><td>${miskEscape(w.date_received||"")}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px;color:#a8b4c6">مفيش سيريالات في العهدة</td></tr>'}</tbody></table></div>
   <p id="inventoryCount">إجمالي: ${inCustody.length} سيريال في العهدة</p>`;
-
   getInvTechs().then(techs=>{
     let sel = document.getElementById("invFilterTech");
     if(sel){
@@ -1393,9 +1344,7 @@ function renderInventoryPage(){
     }
   });
 }
-
 function closeInvModal(){ document.getElementById("invModal")?.remove(); }
-/* ============ المخزن الجديد - إضافة ونقل ============ */
 async function openAddSerialModal(){
   closeInvModal();
   let techs = await getInvTechs();
@@ -1414,7 +1363,6 @@ async function openAddSerialModal(){
   document.body.appendChild(m);
   document.getElementById("newSerial")?.focus();
 }
-
 async function saveNewSerial(){
   if(!userObj?.isAdmin) return alert("الأدمن بس");
   let serial = cleanSerial(document.getElementById("newSerial")?.value||"");
@@ -1431,23 +1379,21 @@ async function saveNewSerial(){
   closeInvModal();
   await loadWarehouse();
   renderInventoryPage();
-  alert("تم ✅ "+serial+" اتضاف لـ "+tech);
+  alert("تم "+serial+" اتضاف لـ "+tech);
 }
-
 async function openTransferSerialModal(){
   closeInvModal();
   let techs = await getInvTechs();
   let m = document.createElement("div"); m.id="invModal";
   m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px";
   m.innerHTML = `<div style="background:#fff;width:100%;max-width:480px;border-radius:14px;padding:18px">
-    <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">⇄ نقل سيريال</h3><button onclick="closeInvModal()" style="background:#ff4757;color:#fff;border:0;border-radius:8px;padding:6px 12px">X</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">نقل سيريال</h3><button onclick="closeInvModal()" style="background:#ff4757;color:#fff;border:0;border-radius:8px;padding:6px 12px">X</button></div>
     <label>السيريال *</label><input id="trSerial" placeholder="اكتب السيريال اللي هتنقله" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:4px 0 10px">
     <label>إلى فني *</label><select id="trToTech" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:4px 0 14px"><option value="">اختر الفني الجديد</option>${techs.map(t=>`<option value="${miskEscape(t)}">${miskEscape(t)}</option>`).join('')}</select>
     <button onclick="doTransferSerial()" style="width:100%;background:#dc2626;color:#fff;border:0;padding:12px;border-radius:10px;font-weight:800">نقل السيريال</button></div>`;
   m.onclick=e=>{ if(e.target===m) closeInvModal(); };
   document.body.appendChild(m);
 }
-
 async function doTransferSerial(){
   if(!userObj?.isAdmin) return alert("الأدمن بس");
   let serial = cleanSerial(document.getElementById("trSerial")?.value||"");
@@ -1463,5 +1409,5 @@ async function doTransferSerial(){
   closeInvModal();
   await loadWarehouse();
   renderInventoryPage();
-  alert("تم ✅ نقل "+serial+" إلى "+to);
+  alert("تم نقل "+serial+" إلى "+to);
 }
