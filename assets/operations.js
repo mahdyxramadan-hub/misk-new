@@ -657,30 +657,31 @@ function showLeftAlert(){
   box.innerHTML="";
 }
 function openDetails(id){
-  let j=allJobs.find(x=>String(x.id)===String(id));
-  if(!j && typeof archivedJobs!=='undefined' && Array.isArray(archivedJobs)){
-    j=archivedJobs.find(x=>String(x.id)===String(id));
+  let j = (window.allJobs || allJobs || []).find(x => String(x.id) === String(id));
+  if(!j && typeof archivedJobs !== 'undefined' && Array.isArray(archivedJobs)){
+    j = archivedJobs.find(x => String(x.id) === String(id));
   }
   if(!j) return;
-  currentDetailId=j.id;
+  currentDetailId = j.id;
   // التفاصيل جوة #appPage جوة #workspaceContent
   // لو احنا في صفحة قيد الانتظار / التنبيهات / التحليلات، الحاوية دي بتبقى hidden
   // فلازم نظهرها الأول، وإلا التفاصيل هتتفتح بس مش هتبان
   document.getElementById("workspaceContent")?.classList.remove("hidden");
   document.getElementById("appPage")?.classList.remove("hidden");
-  const det=document.getElementById("details");
+  const det = document.getElementById("details");
   if(!det) return;
-  det.style.display="block";
-  document.getElementById("dTitle").innerText=j.customer_name||"";
-  document.getElementById("dCustomer").innerText=j.customer_name||"";
-  document.getElementById("dMeta").textContent=`العنوان: ${j.address||""}\nالأوردر: ${j.order||""}\nالأرضي: ${j.landline||""}\nالموبايل: ${j.mobile||""}\nالفني: ${getJobTech(j)||""}\nالجهاز: ${j.device||""}\nالحالة: ${j.status||""}`;
-  document.getElementById("dComment").innerText=j.comment||"";
-  document.getElementById("dSerial").value=j.serial||"";
-  renderPhotos(j);
-  document.getElementById("dUpDownBtn").innerText=j.up_down ? `⬆️ Up / ⬇️ Down: ${j.up_down} ✅` : "⬆️ Up / ⬇️ Down *";
-  document.getElementById("dRecipientBtn").innerText=j.recipient ? `👤 المستلم: ${j.recipient} ✅` : "👤 المستلم *";
+  det.style.display = "block";
+  document.getElementById("dTitle").innerText = j.customer_name || "";
+  document.getElementById("dCustomer").innerText = j.customer_name || "";
+  document.getElementById("dMeta").textContent = `العنوان: ${j.address || ""}\nالأوردر: ${j.order || ""}\nالأرضي: ${j.landline || ""}\nالموبايل: ${j.mobile || ""}\nالفني: ${typeof getJobTech === "function" ? getJobTech(j) : (window.MiskDomain ? window.MiskDomain.tech(j) : "")}\nالجهاز: ${j.device || ""}\nالحالة: ${j.status || ""}`;
+  document.getElementById("dComment").innerText = j.comment || "";
+  document.getElementById("dSerial").value = j.serial || "";
+  if(typeof renderPhotos === "function") renderPhotos(j);
+  document.getElementById("dUpDownBtn").innerText = j.up_down ? `⬆️ Up / ⬇️ Down: ${j.up_down} ✅` : "⬆️ Up / ⬇️ Down *";
+  document.getElementById("dRecipientBtn").innerText = j.recipient ? `👤 المستلم: ${j.recipient} ✅` : "👤 المستلم *";
   det.scrollIntoView({behavior:"smooth",block:"start"});
 }
+window.openDetails = openDetails;
 function closeDetails(){ document.getElementById("details").style.display="none" }
 function renderPhotos(j){
   let box=document.getElementById("dPhotos");
