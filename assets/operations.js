@@ -626,7 +626,7 @@ function renderJobs(){
   let show=jobs.slice(0, visibleCount);
   list.replaceChildren();
   for(const j of show){
-    const card=document.createElement('article');card.className='job';
+   const card=document.createElement('article');card.className='job';card.style.cursor='pointer';card.addEventListener('click',()=>openDetails(j.id));
     const button=document.createElement('button');button.type='button';button.className='job-open';
     button.textContent=`${j.customer_name||'عميل غير محدد'} · ${j.order||'—'}`;button.addEventListener('click',()=>openDetails(j.id));card.append(button);
     const meta=document.createElement('div');meta.className='meta';
