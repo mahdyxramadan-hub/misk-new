@@ -24,3 +24,13 @@ button,input,select,textarea{font:inherit}button,a,input,select,textarea{-webkit
 #appPage button{border-radius:8px!important}
 #appPage .admin-side>div:first-child>button{background:linear-gradient(110deg,#337e94,#7654b0)!important}
 #appPage .admin-main>div[style*="background:#fff"]{margin:12px 0!important;padding:16px!important}
+/* Unified job cards - same visual language as dashboard panels */
+#jobsList{display:grid;grid-template-columns:1fr 1fr;gap:16px;direction:rtl}
+#jobsList .empty-state{grid-column:1/-1}
+#appPage .job{margin:0;padding:17px 19px;background:linear-gradient(120deg,#10141c,#14141f)!important;border:1px solid var(--line)!important;border-radius:9px!important;box-shadow:none;display:flex;flex-direction:column;gap:10px;cursor:pointer}
+#appPage .job:hover{border-color:#af8bca85!important;filter:brightness(1.08)}
+#appPage .job .job-open{width:100%;text-align:right;background:none!important;border:0!important;padding:0!important;font-size:16px;font-weight:650;line-height:1.4;color:#f3f5fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#appPage .job .meta{margin:0;font-size:12px;line-height:1.9;color:var(--muted)!important;white-space:pre-line}
+#appPage .job .badge{align-self:flex-start;font-size:10px;border:1px solid #7cbfc362;background:linear-gradient(120deg,#256b7388,#335b7d88);border-radius:5px;padding:4px 8px;color:#b8f1f1;white-space:nowrap}
+#appPage .job .badge:has(+*){margin-top:2px}
+@media(max-width:1000px){#jobsList{grid-template-columns:1fr!important}}
