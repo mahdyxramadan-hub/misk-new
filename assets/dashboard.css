@@ -34,5 +34,31 @@ button,input,select,textarea{font:inherit}button,a,input,select,textarea{-webkit
 #appPage .job .badge{align-self:flex-start;font-size:10px;border:1px solid #7cbfc362;background:linear-gradient(120deg,#256b7388,#335b7d88);border-radius:5px;padding:4px 8px;color:#b8f1f1;white-space:nowrap}
 #appPage .job .badge:has(+*){margin-top:2px}
 @media(max-width:1000px){#jobsList{grid-template-columns:1fr!important}.admin-main{display:block!important}}
-/* لما التفاصيل تتقفل الكروت ترجع تاخد العرض كله */
-@media(min-width:1001px){.admin-main:has(#details[style*="none"]){grid-template-columns:1fr!important}}
+/* === FIX: التفاصيل جنب الكروت مش فوقها === */
+@media(min-width:1001px){
+  .admin-main{
+    grid-template-columns:minmax(0,1fr) 390px !important;
+    align-items:start !important;
+  }
+  .admin-main:has(#details.hidden){
+    grid-template-columns:1fr !important;
+  }
+  #details{
+    position:sticky !important;
+    top:16px !important;
+    max-height:calc(100vh - 32px) !important;
+    overflow-y:auto !important;
+    min-width:0 !important;
+  }
+  #jobsList{
+    grid-template-columns:1fr !important;
+    min-width:0 !important;
+  }
+  #loadMoreWrap{
+    grid-column:1 / -1 !important;
+    margin-top:4px !important;
+  }
+  #loadMoreWrap .btn{
+    width:100% !important;
+  }
+}
