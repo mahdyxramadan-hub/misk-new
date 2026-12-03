@@ -34,11 +34,71 @@ button,input,select,textarea{font:inherit}button,a,input,select,textarea{-webkit
 #appPage .job .badge{align-self:flex-start;font-size:10px;border:1px solid #7cbfc362;background:linear-gradient(120deg,#256b7388,#335b7d88);border-radius:5px;padding:4px 8px;color:#b8f1f1;white-space:nowrap}
 #appPage .job .badge:has(+*){margin-top:2px}
 @media(max-width:1000px){#jobsList{grid-template-columns:1fr!important}.admin-main{display:block!important}}
-/* === FIX: التفاصيل جنب الكروت مش فوقها === */
+/* === FIX FINAL: البار فوق + المتابع جنب الاحصائيات + التفاصيل جنب الكروت === */
 @media(min-width:1001px){
+  /* 1 - البار اللي فيه الخروج / التحديث يبان كأنه هيدر فوق */
+  #appPage > div:first-child{
+    position:sticky !important;
+    top:0 !important;
+    z-index:90 !important;
+    margin:0 0 16px 0 !important;
+    width:100% !important;
+  }
+  #appPage > div:first-child > div{
+    display:flex !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    gap:10px !important;
+    padding:10px 14px !important;
+  }
+  /* 2 - رقم المتابع + 3 كروت الاحصائيات في صف واحد متساوي */
+  #appPage .admin-layout{
+    display:grid !important;
+    grid-template-columns:340px minmax(0,1fr) !important;
+    gap:16px !important;
+    align-items:stretch !important;
+  }
+  #appPage #followerCard{
+    height:100% !important;
+    margin:0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    justify-content:center !important;
+  }
+  /* لو كارت المتابع مش ليه id، ده بيظبط اول div في admin-side */
+  #appPage .admin-side > div:first-child{
+    height:100% !important;
+    margin:0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    justify-content:center !important;
+  }
+  #appPage .stats{
+    display:grid !important;
+    grid-template-columns:repeat(3,1fr) !important;
+    gap:12px !important;
+    padding:0 !important;
+    margin:0 !important;
+    height:100% !important;
+  }
+  #appPage .stat{
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    min-height:140px !important;
+    margin:0 !important;
+    padding:16px 8px !important;
+  }
+  #appPage .stat strong{
+    font-size:30px !important;
+    line-height:1.2 !important;
+  }
+  /* 3 - التفاصيل جنب الكروت مش فوقها، والفراغ يتلغي */
   .admin-main{
     grid-template-columns:minmax(0,1fr) 390px !important;
     align-items:start !important;
+    margin-top:16px !important;
   }
   .admin-main:has(#details.hidden){
     grid-template-columns:1fr !important;
