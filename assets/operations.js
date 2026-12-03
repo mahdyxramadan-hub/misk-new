@@ -1220,3 +1220,46 @@ function ensureWarehouseUI(){
 }
 setInterval(ensureWarehouseUI, 1000);
 document.addEventListener("DOMContentLoaded", ()=>{ setTimeout(ensureWarehouseUI, 500); });
+/* ===== افضل فاكر انت كنت فين بعد الريفريش ===== */
+let _afterLoginOld = afterLogin;
+afterLogin = function(){
+  _afterLoginOld();
+  // لو كنت في المخزن قبل الريفريش، ارجعك للمخزن مش نظرة عامة
+  let last = "";
+  try{ last = localStorage.getItem("misk_last_page") || ""; }catch(e){}
+  if(last === "inventory"){
+    setTimeout(()=>{
+      let box = document.getElementById("inventoryPage");
+      if(!box){
+        let main = document.getElementById("workspaceContent") || document.getElementById("appPage") || document.body;
+        box = document.createElement("div");
+        box.id = "inventoryPage";
+        main.appendChild(box);
+      }
+      box.style.display = "block";
+      renderInventoryPage(box);
+      // اخفي باقي الصفحات لو الداشبورد بيخفيها
+      document.querySelectorAll('[data-page]').forEach(p=>{
+        if(p.id !== "inventoryPage") p.style.display = "none";
+      });
+    }, 600);
+  }
+};
+// كل ما تدوس على المخزن، سجّل ان دي اخر صفحة
+document.addEventListener("click", (e)=>{
+  let t = e.target.closest("button, div, a, li");
+  if(!t) return;
+  let txt = (t.innerText||"").trim();
+  try{
+    if(txt === "المخزن") localStorage.setItem("misk_last_page", "inventory");
+    else if(txt === "نظرة عامة" || txt.includes("Overview")) localStorage.setItem("misk_last_page", "overview");
+    else if(txt.includes("المهام") || txt.includes("الشغل")) localStorage.setItem("misk_last_page", "jobs");
+  }catch(err){}
+});
+// وانت في المخزن، كل 2 ثانية أكّد انها متسجلة
+setInterval(()=>{
+  let box = document.getElementById("inventoryPage");
+  if(box && box.offsetParent !== null){
+    try{ localStorage.setItem("misk_last_page", "inventory"); }catch(e){}
+  }
+}, 2000);
