@@ -66,8 +66,7 @@
   // ... الكود اللي انت حطيته ...
   dialog.showModal();
 }
-window.openJob = openJob;
-window.getJobs = getJobs;
+
     let dialog=$('demoDetail');
     if(!dialog){
       dialog=document.createElement('dialog');
