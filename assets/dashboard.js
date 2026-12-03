@@ -139,7 +139,11 @@
       $('pageTitle').textContent='المخزن';
       $('breadcrumbLabel').textContent='Inventory';
       $('pageSubtitle').textContent='إدارة سيريالات الأجهزة وعهدة الفنيين';
-      if(typeof renderInventoryPage==='function') renderInventoryPage();
+      if(typeof renderInventoryPage==='function'){
+        try{ renderInventoryPage(); }catch(e){ $('inventoryPage').innerHTML='<div class="panel"><h3>خطأ في عرض المخزن</h3><p>'+escape(e.message)+'</p></div>'; console.error(e); }
+      } else {
+        $('inventoryPage').innerHTML='<div class="panel"><h3>دالة المخزن مش متضافة لسه</h3><p>لازم تلصق كود <b>renderInventoryPage</b> في آخر ملف <b>operations.js</b> بعد آخر سطر <b>}, 1000);</b> وبعدين اعمل ريفريش.</p><p>عدد السيريالات المحملة حالياً: '+(typeof allWarehouse!=='undefined'?allWarehouse.length:'غير معروف - operations.js مش محمل')+'</p></div>';
+      }
       return;
     }
     $('pageTitle').textContent=overview?'نظرة عامة '+new Date().getFullYear():id==='create'?'إضافة مهمة جديدة':nav.find(n=>n[0]===id)?.[2]||'المهام';
