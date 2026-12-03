@@ -1395,3 +1395,73 @@ function renderInventoryPage(){
 }
 
 function closeInvModal(){ document.getElementById("invModal")?.remove(); }
+/* ============ المخزن الجديد - إضافة ونقل ============ */
+async function openAddSerialModal(){
+  closeInvModal();
+  let techs = await getInvTechs();
+  let m = document.createElement("div"); m.id="invModal";
+  m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px";
+  m.innerHTML = `<div style="background:#fff;width:100%;max-width:480px;border-radius:14px;padding:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">+ إضافة سيريال</h3><button onclick="closeInvModal()" style="background:#ff4757;color:#fff;border:0;border-radius:8px;padding:6px 12px">X</button></div>
+    <label>السيريال *</label><input id="newSerial" placeholder="اكتب السيريال" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:4px 0 10px">
+    <label>الفني *</label><select id="newSerialTech" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:4px 0 10px"><option value="">اختر الفني</option>${techs.map(t=>`<option value="${miskEscape(t)}">${miskEscape(t)}</option>`).join('')}</select>
+    <label>الموديل</label><input id="newSerialModel" placeholder="مثال: ONT" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:4px 0 10px">
+    <label>المحافظة</label><input id="newSerialProv" placeholder="مثال: القاهرة" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:4px 0 10px">
+    <label>تاريخ الاستلام</label><input id="newSerialDate" value="${todayStr()}" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:4px 0 14px">
+    <button onclick="saveNewSerial()" style="width:100%;background:#7c3aed;color:#fff;border:0;padding:12px;border-radius:10px;font-weight:800">حفظ السيريال</button>
+    <p id="newSerialMsg" style="text-align:center"></p></div>`;
+  m.onclick=e=>{ if(e.target===m) closeInvModal(); };
+  document.body.appendChild(m);
+  document.getElementById("newSerial")?.focus();
+}
+
+async function saveNewSerial(){
+  if(!userObj?.isAdmin) return alert("الأدمن بس");
+  let serial = cleanSerial(document.getElementById("newSerial")?.value||"");
+  let tech = (document.getElementById("newSerialTech")?.value||"").trim();
+  let model = (document.getElementById("newSerialModel")?.value||"").trim();
+  let prov = (document.getElementById("newSerialProv")?.value||"").trim();
+  let dateR = (document.getElementById("newSerialDate")?.value||todayStr()).trim();
+  if(!serial) return alert("اكتب السيريال الأول");
+  if(!tech) return alert("اختر الفني");
+  let {data:ex} = await supabaseClient.from(WAREHOUSE_TABLE).select("id").eq("serial",serial).maybeSingle();
+  if(ex) return alert("السيريال ده موجود قبل كده");
+  let {error} = await supabaseClient.from(WAREHOUSE_TABLE).insert([{serial, tech, model, province:prov, date_received:dateR, status:"في العهدة", comment:""}]);
+  if(error) return alert("خطأ: "+error.message);
+  closeInvModal();
+  await loadWarehouse();
+  renderInventoryPage();
+  alert("تم ✅ "+serial+" اتضاف لـ "+tech);
+}
+
+async function openTransferSerialModal(){
+  closeInvModal();
+  let techs = await getInvTechs();
+  let m = document.createElement("div"); m.id="invModal";
+  m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px";
+  m.innerHTML = `<div style="background:#fff;width:100%;max-width:480px;border-radius:14px;padding:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">⇄ نقل سيريال</h3><button onclick="closeInvModal()" style="background:#ff4757;color:#fff;border:0;border-radius:8px;padding:6px 12px">X</button></div>
+    <label>السيريال *</label><input id="trSerial" placeholder="اكتب السيريال اللي هتنقله" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:4px 0 10px">
+    <label>إلى فني *</label><select id="trToTech" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:4px 0 14px"><option value="">اختر الفني الجديد</option>${techs.map(t=>`<option value="${miskEscape(t)}">${miskEscape(t)}</option>`).join('')}</select>
+    <button onclick="doTransferSerial()" style="width:100%;background:#dc2626;color:#fff;border:0;padding:12px;border-radius:10px;font-weight:800">نقل السيريال</button></div>`;
+  m.onclick=e=>{ if(e.target===m) closeInvModal(); };
+  document.body.appendChild(m);
+}
+
+async function doTransferSerial(){
+  if(!userObj?.isAdmin) return alert("الأدمن بس");
+  let serial = cleanSerial(document.getElementById("trSerial")?.value||"");
+  let to = (document.getElementById("trToTech")?.value||"").trim();
+  if(!serial) return alert("اكتب السيريال");
+  if(!to) return alert("اختر الفني الجديد");
+  let {data:ex} = await supabaseClient.from(WAREHOUSE_TABLE).select("*").eq("serial",serial).maybeSingle();
+  if(!ex) return alert("السيريال ده مش موجود في المخزن");
+  if(!confirm(`هننقل ${serial} من ${ex.tech||""} إلى ${to} ؟`)) return;
+  let hist = (ex.comment||"") + ` | نقل من ${ex.tech||""} إلى ${to} بتاريخ ${todayStr()}`;
+  let {error} = await supabaseClient.from(WAREHOUSE_TABLE).update({tech:to, comment:hist}).eq("id",ex.id);
+  if(error) return alert("خطأ: "+error.message);
+  closeInvModal();
+  await loadWarehouse();
+  renderInventoryPage();
+  alert("تم ✅ نقل "+serial+" إلى "+to);
+}
