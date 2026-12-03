@@ -62,11 +62,6 @@
   const toast = message => { $('toast').textContent=message; $('toast').classList.add('visible'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>$('toast').classList.remove('visible'),3500); };
   const isProblem = j => ['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status);
   const isPending = j => j.status!=='تم التسليم' && !isProblem(j);
-  };
-  const getDevices = () => preview ? Array.from({length:128},(_,i)=>({id:`device-${i}`,serial:`MSK-${1000+i}`,device:i<74?'ONT':i<111?'ONU':'Router',date_received:new Date(Date.now()-(i<4?65:8)*86400000).toISOString(),tech:'أحمد علي'})) : (typeof myWarehouse==='function' ? myWarehouse():[]);
-  const toast = message => { $('toast').textContent=message; $('toast').classList.add('visible'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>$('toast').classList.remove('visible'),3500); };
-  const isProblem = j => ['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status);
-  const isPending = j => j.status!=='تم التسليم' && !isProblem(j);
   function openJob(id){
     id = String(id);
     if(!preview){ openDetails(id); return; }
