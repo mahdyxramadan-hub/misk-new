@@ -681,7 +681,7 @@ function openDetails(id){
   document.getElementById("dRecipientBtn").innerText = j.recipient ? `👤 المستلم: ${j.recipient} ✅` : "👤 المستلم *";
   det.scrollIntoView({behavior:"smooth",block:"start"});
 }
-window.openDetails = openDetails;
+
 function closeDetails(){ document.getElementById("details").style.display="none" }
 function renderPhotos(j){
   let box=document.getElementById("dPhotos");
