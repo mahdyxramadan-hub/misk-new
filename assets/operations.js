@@ -1342,3 +1342,56 @@ setInterval(()=>{
     silentRefreshNow();
   }
 }, 1000);
+/* ============ المخزن الجديد - عرض الجدول ============ */
+async function getInvTechs(){
+  if(cachedTechNames && cachedTechNames.length) return cachedTechNames;
+  try{
+    let {data} = await supabaseClient.from("technicians").select("name,username,role");
+    let list = (data||[]).filter(t=> getRoleFromDb(t)==="tech").map(t=> techDisplayName(t)).filter(Boolean);
+    if(list.length) return list;
+  }catch(e){}
+  let fromWh = allWarehouse.map(w=> String(w.tech||"").trim()).filter(Boolean);
+  let fromJobs = allJobs.map(j=> getJobTech(j)).filter(Boolean);
+  return [...new Set([...fromWh, ...fromJobs])].sort();
+}
+
+function renderInventoryPage(){
+  let box = document.getElementById("inventoryPage");
+  if(!box) return;
+  let isAdmin = userObj?.isAdmin;
+  let myName = String(userObj?.name||"").trim();
+  let list = isAdmin ? allWarehouse : allWarehouse.filter(w=> normTechKey(w.tech)===normTechKey(myName));
+  let inCustody = list.filter(w=> !String(w.customer_phone||"").trim() && !String(w.date_install||"").trim());
+  let search = (document.getElementById("invSearch")?.value||"").trim().toLowerCase();
+  let techF = document.getElementById("invFilterTech")?.value || "";
+  if(search) inCustody = inCustody.filter(w=> String(w.serial||"").toLowerCase().includes(search) || String(w.tech||"").toLowerCase().includes(search));
+  if(techF) inCustody = inCustody.filter(w=> normTechKey(w.tech)===normTechKey(techF));
+
+  box.innerHTML = `
+  <div class="inv-metrics">
+    <div class="inv-metric"><strong>${list.length}</strong><small>إجمالي المخزن</small></div>
+    <div class="inv-metric"><strong>${inCustody.length}</strong><small>في العهدة</small></div>
+    <div class="inv-metric"><strong>${new Set(list.map(w=>w.tech)).size}</strong><small>عدد الفنيين</small></div>
+  </div>
+  <div class="inv-actions">
+    <button class="primary" onclick="openAddSerialModal()">+ إضافة سيريال</button>
+    <button class="primary" onclick="openTransferSerialModal()">⇄ نقل سيريال</button>
+  </div>
+  <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+    <input id="invSearch" placeholder="ابحث بسيريال أو اسم فني..." oninput="renderInventoryPage()" style="flex:1;min-width:180px" value="${miskEscape(search)}">
+    <select id="invFilterTech" onchange="renderInventoryPage()"><option value="">كل الفنيين</option></select>
+  </div>
+  <div id="inventoryTableWrap"><table id="inventoryTable"><thead><tr><th>السيريال</th><th>اسم الفني</th><th>الموديل</th><th>المحافظة</th><th>الحالة</th><th>تاريخ الاستلام</th></tr></thead>
+  <tbody>${inCustody.map(w=>`<tr><td>${miskEscape(w.serial)}</td><td>${miskEscape(w.tech||"")}</td><td>${miskEscape(w.model||"")}</td><td>${miskEscape(w.province||"")}</td><td><span class="status-badge success">في العهدة</span></td><td>${miskEscape(w.date_received||"")}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px;color:#a8b4c6">مفيش سيريالات في العهدة</td></tr>'}</tbody></table></div>
+  <p id="inventoryCount">إجمالي: ${inCustody.length} سيريال في العهدة</p>`;
+
+  getInvTechs().then(techs=>{
+    let sel = document.getElementById("invFilterTech");
+    if(sel){
+      sel.innerHTML = `<option value="">كل الفنيين</option>` + techs.map(t=>`<option value="${miskEscape(t)}">${miskEscape(t)}</option>`).join('');
+      if(techF) sel.value = techF;
+    }
+  });
+}
+
+function closeInvModal(){ document.getElementById("invModal")?.remove(); }
