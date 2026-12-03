@@ -213,7 +213,6 @@ function renderWarehouseList(){
   }
   if(warehouseTab==='stock'||warehouseTab==='delivered') warehouseTab='all_pending';
   let listToShow = warehouseTab==='all_done' ? allDone : allStock;
-  // ===== تعديل جديد: زرار رفع شيت المخزن ثابت للأدمن =====
   let uploadHtml = isAdmin ? `
   <div style="background:#eef2ff;border:2px dashed #7c3aed;border-radius:12px;padding:12px;margin:10px 12px">
     <b>📤 رفع شيت المخزن</b>
@@ -255,12 +254,9 @@ function downloadWarehouseExcel(){
   let wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "المخزن");
   XLSX.writeFile(wb, `المخزن-${todayStr()}.xlsx`);
 }
-/* ===== دوال رفع المخزن الجديدة - بتفهم الشيت بأي شكل ===== */
 function getWarehouseCol(row, names){
-  // row ممكن يكون object بأسماء أعمدة أو array بالأرقام
   if(Array.isArray(row)) return "";
   for(let n of names){ if(row[n]!==undefined && row[n]!=="") return row[n]; }
-  // دور بأي مفتاح فيه كلمة من الاسم
   for(let k of Object.keys(row||{})){ let kl=String(k).toLowerCase(); for(let n of names){ if(kl.includes(String(n).toLowerCase())) return row[k]; } }
   return "";
 }
@@ -278,7 +274,6 @@ function parseWarehouseRowsFromSheet(wb, fileName){
       if(i===0) return;
       let serial="", dateR="", dateI="", phone="", model="", tech="", comment="";
       if(hasHeader){
-        // شيت بعناوين: serial | model | tech | branch | owner | status ...
         let obj={}; arr[0].forEach((h,idx)=>{ obj[String(h||"").trim()] = r[idx]; });
         serial = cleanSerial(getWarehouseCol(obj, ["serial","Serial","السيريال","سيريال","Serial Number","SN","sn"]));
         model = String(getWarehouseCol(obj, ["model","Model","الموديل","موديل","الجهاز","device"])||"").trim();
@@ -289,7 +284,6 @@ function parseWarehouseRowsFromSheet(wb, fileName){
         phone = String(getWarehouseCol(obj, ["customer_phone","phone","رقم العميل","الأرضي"])||"").trim();
         comment = String(getWarehouseCol(obj, ["comment","ملاحظات","notes","note"])||"").trim();
       } else {
-        // الشكل القديم: عمود 0=SN, 1=تاريخ الاستلام, 2=السيريال, 3=تاريخ التركيب, 4=رقم العميل, 5=الموديل, 6=الفني, 7=كومنت
         serial = cleanSerial(r[2]);
         if(!serial) return;
         dateR = parseSheetDate(r[1]); dateI = parseSheetDate(r[3]);
@@ -1275,7 +1269,7 @@ async function archiveTodayJobs(){
   if(!confirm("هترشف "+toArchive.length+" أوردر اتسلموا اليوم "+date+" ؟")) return;
   let {data:ex}=await supabaseClient.from(ARCHIVE_TABLE).select("order").eq("archive_date",date).limit(10000);
   let exSet=new Set((ex||[]).map(x=>String(x.order)));
-  let filtered=toArchive.filter(j=>!exSet.has(String(x.order)));
+  let filtered=toArchive.filter(j=>!exSet.has(String(j.order)));
   if(!filtered.length) return alert("الشغل ده مترشف قبل كده");
   let rows=filtered.map(j=>({customer_name:j.customer_name,address:j.address,order:j.order,landline:j.landline,mobile:j.mobile,code:j.code,device:j.device,tech:getJobTech(j),tech_name:getJobTech(j),status:j.status,serial:j.serial||"",comment:j.comment||"",date:j.date||date,archive_date:date,recipient:j.recipient||"",up_down:j.up_down||"",photo1:j.photo1||"",photo2:j.photo2||"",photo3:j.photo3||"",delivered_at:j.delivered_at||"",delivered_date:j.delivered_date||date}));
   for(let i=0;i<rows.length;i+=500){
@@ -1367,7 +1361,6 @@ function renderInventoryPage(){
   let techF = document.getElementById("invFilterTech")?.value || "";
   if(search) inCustody = inCustody.filter(w=> String(w.serial||"").toLowerCase().includes(search) || String(w.tech||"").toLowerCase().includes(search));
   if(techF) inCustody = inCustody.filter(w=> normTechKey(w.tech)===normTechKey(techF));
-  // ===== تعديل جديد: زرار رفع شيت المخزن في صفحة المخزن الجديدة =====
   let uploadBox = isAdmin ? `
   <div style="background:#eef2ff;border:2px dashed #7c3aed;border-radius:12px;padding:12px;margin-bottom:14px">
     <b>📤 رفع شيت المخزن</b>
@@ -1470,3 +1463,37 @@ async function doTransferSerial(){
   renderInventoryPage();
   alert("تم نقل "+serial+" إلى "+to);
 }
+/* ===== المخزن يفتح من القايمة - مش زرار عايم ===== */
+function ensureWarehouseUI(){
+  if(!userObj) return;
+  document.querySelectorAll("button, div, a, li").forEach(el=>{
+    let txt = (el.innerText||"").trim();
+    if(txt === "المخزن" && !el.dataset.miskWarehouseBound){
+      el.dataset.miskWarehouseBound = "1";
+      el.addEventListener("click", ()=>{
+        setTimeout(()=>{
+          let box = document.getElementById("inventoryPage");
+          if(!box){
+            let main = document.getElementById("workspaceContent") || document.getElementById("appPage") || document.body;
+            box = document.createElement("div");
+            box.id = "inventoryPage";
+            main.appendChild(box);
+          }
+          box.style.display = "block";
+          if(typeof renderInventoryPage === "function") renderInventoryPage();
+        }, 100);
+      });
+    }
+  });
+  let inventoryBox = document.getElementById("inventoryPage");
+  if(inventoryBox && inventoryBox.offsetParent !== null && !inventoryBox.innerHTML.trim()){
+    if(typeof renderInventoryPage === "function") renderInventoryPage();
+  }
+  // لو صفحة المخزن بتاعة الداشبورد مفتوحة وفاضية، املاها برضه
+  let whList = document.getElementById("warehouseList");
+  if(whList && whList.offsetParent !== null && !whList.innerHTML.trim()){
+    if(typeof renderWarehouseList === "function") renderWarehouseList();
+  }
+}
+setInterval(ensureWarehouseUI, 1000);
+document.addEventListener("DOMContentLoaded", ()=>{ setTimeout(ensureWarehouseUI, 500); });
