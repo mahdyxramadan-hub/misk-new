@@ -83,7 +83,7 @@
   function refresh(){
     const jobs=getJobs(), devices=getDevices();
     const m = window.MiskDomain?.dashboardMetrics ? window.MiskDomain.dashboardMetrics(jobs, devices) : {monthDone:0,monthRate:0,todayDone:0,todayPending:0};
-    const done=m.monthDone, percent=m.monthRate;
+    const done=m.monthDone, percent=m.monthRate, total=done;
     const pending=jobs.filter(isPending).length;
     const problem=jobs.filter(isProblem).length;
     $('metric-total').textContent=total.toLocaleString('en-US'); $('metric-done').textContent=`${percent}%`; $('metric-pending').textContent=pending; $('metric-devices').textContent=devices.length;
