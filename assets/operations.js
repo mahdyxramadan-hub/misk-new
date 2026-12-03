@@ -666,7 +666,8 @@ function openDetails(id){
   // التفاصيل جوة #appPage جوة #workspaceContent
   // لو احنا في صفحة قيد الانتظار / التنبيهات / التحليلات، الحاوية دي بتبقى hidden
   // فلازم نظهرها الأول، وإلا التفاصيل هتتفتح بس مش هتبان
-  document.getElementById("workspaceContent")?.classList.remove("hidden");
+  document.getElementById("dedicatedView")?.classList.add("hidden");
+document.getElementById("workspaceContent")?.classList.remove("hidden");
   document.getElementById("appPage")?.classList.remove("hidden");
   const det = document.getElementById("details");
   if(!det) return;
@@ -679,7 +680,7 @@ function openDetails(id){
   if(typeof renderPhotos === "function") renderPhotos(j);
   document.getElementById("dUpDownBtn").innerText = j.up_down ? `⬆️ Up / ⬇️ Down: ${j.up_down} ✅` : "⬆️ Up / ⬇️ Down *";
   document.getElementById("dRecipientBtn").innerText = j.recipient ? `👤 المستلم: ${j.recipient} ✅` : "👤 المستلم *";
-  det.scrollIntoView({behavior:"smooth",block:"start"});
+  // det.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 function closeDetails(){ document.getElementById("details").style.display="none" }
