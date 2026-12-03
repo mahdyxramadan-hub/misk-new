@@ -34,91 +34,106 @@ button,input,select,textarea{font:inherit}button,a,input,select,textarea{-webkit
 #appPage .job .badge{align-self:flex-start;font-size:10px;border:1px solid #7cbfc362;background:linear-gradient(120deg,#256b7388,#335b7d88);border-radius:5px;padding:4px 8px;color:#b8f1f1;white-space:nowrap}
 #appPage .job .badge:has(+*){margin-top:2px}
 @media(max-width:1000px){#jobsList{grid-template-columns:1fr!important}.admin-main{display:block!important}}
-/* === FIX FINAL: البار فوق + المتابع جنب الاحصائيات + التفاصيل جنب الكروت === */
+/* === FIX FINAL V2: 4 مربعات فوق + كارتين في الصف على اللاب === */
 @media(min-width:1001px){
-  /* 1 - البار اللي فيه الخروج / التحديث يبان كأنه هيدر فوق */
-  #appPage > div:first-child{
-    position:sticky !important;
-    top:0 !important;
-    z-index:90 !important;
-    margin:0 0 16px 0 !important;
-    width:100% !important;
-  }
-  #appPage > div:first-child > div{
-    display:flex !important;
-    align-items:center !important;
-    justify-content:space-between !important;
-    gap:10px !important;
-    padding:10px 14px !important;
-  }
-  /* 2 - رقم المتابع + 3 كروت الاحصائيات في صف واحد متساوي */
-  #appPage .admin-layout{
-    display:grid !important;
-    grid-template-columns:340px minmax(0,1fr) !important;
-    gap:16px !important;
-    align-items:stretch !important;
-  }
-  #appPage #followerCard{
-    height:100% !important;
-    margin:0 !important;
-    display:flex !important;
-    flex-direction:column !important;
-    justify-content:center !important;
-  }
-  /* لو كارت المتابع مش ليه id، ده بيظبط اول div في admin-side */
+  /* البار فوق */
+  #appPage > div:first-child{position:sticky!important;top:0!important;z-index:90!important;margin:0 0 16px 0!important;width:100%!important}
+  #appPage > div:first-child > div{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:10px 14px!important}
+
+  /* فك الـ wrappers عشان المتابع والـ 3 احصائيات يبقوا في نفس الصف */
+  #appPage .admin-layout{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important;align-items:stretch!important}
+  #appPage .admin-side{display:contents!important}
+  #appPage .admin-main{display:contents!important}
+  #appPage .stats{display:contents!important}
+
+  /* كارت المتابع = مربع زيهم بالظبط */
+  #appPage #followerCard,
   #appPage .admin-side > div:first-child{
-    height:100% !important;
-    margin:0 !important;
-    display:flex !important;
-    flex-direction:column !important;
-    justify-content:center !important;
+    grid-column:auto!important;
+    min-width:0!important;
+    margin:0!important;
+    min-height:150px!important;
+    padding:16px 10px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    text-align:center!important;
+    gap:6px!important;
+    overflow:hidden!important;
   }
-  #appPage .stats{
-    display:grid !important;
-    grid-template-columns:repeat(3,1fr) !important;
-    gap:12px !important;
-    padding:0 !important;
-    margin:0 !important;
-    height:100% !important;
+  /* جوة كارت المتابع: الانبوت والزرار مضغوطين عشان المربع مايطولش */
+  #appPage #followerCard input,
+  #appPage .admin-side > div:first-child input{
+    margin:4px 0!important;
+    padding:8px 10px!important;
+    font-size:13px!important;
   }
+  #appPage #followerCard button,
+  #appPage .admin-side > div:first-child button{
+    padding:8px 10px!important;
+    font-size:13px!important;
+  }
+  #appPage #followerCard p,
+  #appPage .admin-side > div:first-child p{
+    margin:2px 0!important;
+    font-size:12px!important;
+    line-height:1.5!important;
+  }
+
+  /* الـ 3 احصائيات = نفس المربع */
   #appPage .stat{
-    display:flex !important;
-    flex-direction:column !important;
-    align-items:center !important;
-    justify-content:center !important;
-    min-height:140px !important;
-    margin:0 !important;
-    padding:16px 8px !important;
+    min-width:0!important;
+    margin:0!important;
+    min-height:150px!important;
+    padding:16px 8px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    text-align:center!important;
   }
-  #appPage .stat strong{
-    font-size:30px !important;
-    line-height:1.2 !important;
+  #appPage .stat strong{font-size:30px!important;line-height:1.2!important}
+  #appPage .stat .circle{width:44px!important;height:44px!important;margin:0 auto 8px!important}
+
+  /* اي حاجة تانية في الـ side زي الارشيف - تنزل تحت لوحدها */
+  #appPage #archiveFilter{
+    grid-column:1/-1!important;
+    margin:0!important;
   }
-  /* 3 - التفاصيل جنب الكروت مش فوقها، والفراغ يتلغي */
-  .admin-main{
-    grid-template-columns:minmax(0,1fr) 390px !important;
-    align-items:start !important;
-    margin-top:16px !important;
+
+  /* الكروت: كارتين في الصف على اللاب */
+  #jobsList{
+    grid-column:1/-1!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:16px!important;
+    min-width:0!important;
+    margin-top:0!important;
   }
-  .admin-main:has(#details.hidden){
-    grid-template-columns:1fr !important;
+  #loadMoreWrap{grid-column:1/-1!important;margin-top:4px!important}
+  #loadMoreWrap .btn{width:100%!important}
+
+  /* لما التفاصيل تتفتح: الكروت تاخد 3 اعمدة والتفاصيل عمود */
+  #appPage .admin-layout:has(#details:not(.hidden)) #jobsList{
+    grid-column:1/span 3!important;
+  }
+  #appPage .admin-layout:has(#details:not(.hidden)) #details{
+    grid-column:4/5!important;
   }
   #details{
-    position:sticky !important;
-    top:16px !important;
-    max-height:calc(100vh - 32px) !important;
-    overflow-y:auto !important;
-    min-width:0 !important;
+    position:sticky!important;
+    top:16px!important;
+    max-height:calc(100vh - 32px)!important;
+    overflow-y:auto!important;
+    min-width:0!important;
+    margin:0!important;
   }
-  #jobsList{
-    grid-template-columns:1fr !important;
-    min-width:0 !important;
-  }
-  #loadMoreWrap{
-    grid-column:1 / -1 !important;
-    margin-top:4px !important;
-  }
-  #loadMoreWrap .btn{
-    width:100% !important;
-  }
+}
+/* موبايل: كارت واحد في الصف + المربعات تتكسر 2 فوق 2 */
+@media(max-width:1000px){
+  #jobsList{grid-template-columns:1fr!important}
+  #appPage .admin-layout{display:block!important}
+  #appPage .admin-side{display:block!important}
+  #appPage .admin-main{display:block!important}
+  #appPage .stats{display:flex!important}
 }
