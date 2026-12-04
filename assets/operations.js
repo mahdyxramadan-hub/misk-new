@@ -1071,11 +1071,9 @@ async function getInvTechs(){
 }
 /* renderInventoryPage - بيرسم في كل أماكن المخزن، مش واحد بس، وبدون force display */
 function renderInventoryPage(target){
-  let boxes = [];
-  if(target) boxes.push(target);
-  document.querySelectorAll("#inventoryPage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); });
-  let wl = document.getElementById("warehouseList");
-  if(wl && !boxes.includes(wl)) boxes.push(wl);
+ let box = target || document.querySelector("#inventoryPage");
+if(!box) return;
+let boxes = [box];
   if(!boxes.length) return;
   let isAdmin = userObj?.isAdmin;
   let myName = String(userObj?.name||"").trim();
