@@ -160,7 +160,6 @@ function afterLogin(u){
     pm.classList.remove("hidden");
   }
 }
-/* ===== الدخول التلقائي: مرة واحدة بس ===== */
 function tryAutoLogin(){
   if(_autoLoginDone || userObj) return false;
   let saved = readSavedLogin();
@@ -236,10 +235,7 @@ function renderWarehouse(){
 }
 let warehouseTab='all_pending';
 let warehouseSearch='';
-/* ===== المخزن - نسخة مصلحة جذريا: بدون MutationObserver ولا force display ===== */
-function renderWarehouseList(){
-  renderInventoryPage();
-}
+function renderWarehouseList(){ renderInventoryPage(); }
 function downloadWarehouseExcel(){
   let source = allWarehouse;
   if(!source.length) return alert("مفيش داتا في المخزن");
@@ -328,7 +324,7 @@ function loadJobs(){
   return jobsRequest;
 }
 async function loadTechNames(){
-  let {data}=await supabaseClient.from("technicians").select("username,name,role").order("name");
+  let {data}=await supabaseClient.from("technicians").select("*").order("name");
   cachedTechNames=(data||[]).filter(t=> getRoleFromDb(t)==="tech").map(t=>techDisplayName(t)).filter(n=> n);
   let sel=document.getElementById("a_tech");
   if(sel){sel.replaceChildren(new Option('اختر اسم الفني',''),...cachedTechNames.map(n=>new Option(n,n)));}
@@ -547,7 +543,6 @@ function chooseRecipient(v){
 }
 function clearRecipientChoice(){ delete recipientMap[currentRecipientJobId]; document.getElementById("recipientModal").style.display="none"; document.getElementById("dRecipientBtn").innerText="المستلم *"; alert("تم مسح المستلم") }
 function openStatusModal(id, cust){
-  /* operations.js - الجزء الثاني - نسخة مصلحة */
   document.getElementById("statusCustomer").innerText=cust;
   document.getElementById("selectedStatusLabel").innerText="";
   document.getElementById("statusComment").value="";
@@ -576,7 +571,6 @@ async function isSerialInWarehouse(serial){
   const { data } = await supabaseClient.from(WAREHOUSE_TABLE).select('serial').eq('serial', serial).maybeSingle();
   return !!data;
 }
-/* saveSerial - دالة واحدة كاملة، مش متقسمة */
 async function saveSerial(id){
   let j=allJobs.find(x=>String(x.id)===String(id)); if(!j) return;
   let serial=cleanSerial(document.getElementById("dSerial").value);
@@ -1069,13 +1063,11 @@ async function getInvTechs(){
   let fromJobs = allJobs.map(j=> getJobTech(j)).filter(Boolean);
   return [...new Set([...fromWh, ...fromJobs])].sort();
 }
-/* renderInventoryPage - بيرسم في كل أماكن المخزن، مش واحد بس، وبدون force display */
 function renderInventoryPage(target){
  let boxes = [];
 if(target) boxes.push(target);
 document.querySelectorAll("#inventoryPage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); });
 if(!boxes.length) return;
-  if(!boxes.length) return;
   let isAdmin = userObj?.isAdmin;
   let myName = String(userObj?.name||"").trim();
   let list = isAdmin ? allWarehouse : allWarehouse.filter(w=> normTechKey(w.tech)===normTechKey(myName));
@@ -1237,6 +1229,72 @@ async function uploadWarehouseSheet(){
   if(msgEl) msgEl.innerText=`تم ${finalRows.length} سيريال - العهدة اتحدثت من خانة الفني`;
   loadWarehouse();
   renderInventoryPage();
+}
+/* ===== صفحة الفريق - renderTeamPage ===== */
+async function renderTeamPage(target){
+  let boxes = [];
+  if(target) boxes.push(target);
+  document.querySelectorAll("#teamPage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); });
+  if(!boxes.length) return;
+  boxes.forEach(b=>{ b.innerHTML = '<div class="panel"><h2>فريق العمل</h2><p>جارٍ تحميل بيانات الفنيين...</p></div>'; });
+  let techs = [];
+  try{
+    let { data, error } = await supabaseClient.from('technicians').select('*').order('name');
+    if(!error && Array.isArray(data)) techs = data;
+  }catch(e){}
+  if(!techs.length && Array.isArray(window.allTechnicians)) techs = window.allTechnicians;
+  const govMap = { 'alex':'Alexandria', 'alexandria':'Alexandria', 'west':'West Alexandria', 'zigezg':'Zagazig', 'sharqia':'Sharqia', 'port said':'Port Said', 'port said-dakahlia':'Port Said - Dakahlia', 'domiat':'Damietta', 'admin belal':'Admin', 'admin marim':'Admin', 'admin mona':'Admin', 'admin omar':'Admin', 'super admin':'Super Admin' };
+  let rows = techs.map(t=>{
+    const name = String(t.name||t.username||'').trim();
+    const myJobs = (allJobs||[]).filter(j=>normTechKey(getJobTech(j))===normTechKey(name));
+    const custody = (allWarehouse||[]).filter(w=>normTechKey(w.tech)===normTechKey(name) && !String(w.customer_phone||'').trim() && !String(w.date_install||'').trim()).length;
+    let gov = String(t.governorate||'غير محدد').trim();
+    let govKey = gov.toLowerCase();
+    if(govMap[govKey]) gov = govMap[govKey];
+    return { name, phone: t.phone||'غير مسجل', governorate: gov, line: (t.line ?? 'غير محدد'), username: t.username||'—', role: getRoleFromDb(t), email: t.auth_email||'—', active: myJobs.filter(j=>j.status!=='تم التسليم').length, done: myJobs.filter(j=>j.status==='تم التسليم').length, problem: myJobs.filter(j=>['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status)).length, total: myJobs.length, custody };
+  });
+  const inTable = new Set(rows.map(r=>normTechKey(r.name)));
+  (allJobs||[]).forEach(j=>{
+    const n = getJobTech(j);
+    if(n && !inTable.has(normTechKey(n))){
+      const myJobs = allJobs.filter(x=>normTechKey(getJobTech(x))===normTechKey(n));
+      rows.push({ name:n, phone:'غير مسجل', governorate:'غير محدد', line:'غير محدد', username:'—', role:'tech', email:'—', active: myJobs.filter(x=>x.status!=='تم التسليم').length, done: myJobs.filter(x=>x.status==='تم التسليم').length, problem: myJobs.filter(x=>['تأجيل','لم يتم الرد','رفض الزيارة'].includes(x.status)).length, total: myJobs.length, custody: (allWarehouse||[]).filter(w=>normTechKey(w.tech)===normTechKey(n)).length });
+      inTable.add(normTechKey(n));
+    }
+  });
+  rows.sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  const govs = [...new Set(rows.map(r=>r.governorate))].sort();
+  const html = `
+  <div class="panel"><h2>فريق العمل - ${rows.length} فني</h2>
+  <p>الاسم - التليفون - المحافظة - الخط - اليوزر - الأداء. دوس على اسم أي فني عشان تشوف تفاصيله وعهدته.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+    <input id="teamSearch" placeholder="ابحث باسم الفني أو المحافظة أو الخط" style="flex:1;min-width:200px;padding:10px">
+    <select id="teamGovFilter" style="padding:10px"><option value="">كل المحافظات</option>${govs.map(g=>`<option>${miskEscape(g)}</option>`).join('')}</select>
+    <select id="teamRoleFilter" style="padding:10px"><option value="">كل الأدوار</option><option value="tech">فنيين فقط</option><option value="admin">أدمن فقط</option><option value="super_admin">Super Admin</option></select>
+  </div>
+  <div id="teamCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px"></div></div>`;
+  boxes.forEach(box=>{ box.innerHTML = html; box.classList.remove("hidden"); box.removeAttribute("hidden"); box.style.display = "block"; });
+  const renderCards = (q='')=>{
+    const gov = document.getElementById('teamGovFilter')?.value || '';
+    const role = document.getElementById('teamRoleFilter')?.value || '';
+    const list = rows.filter(t=>(t.name+t.governorate+String(t.line)+t.phone+t.username).toLowerCase().includes(q.toLowerCase()) && (!gov || t.governorate===gov) && (!role || t.role===role));
+    document.querySelectorAll('#teamCards').forEach(el=>{
+      el.innerHTML = list.length ? list.map(t=>`
+      <div class="panel" style="margin:0;cursor:pointer" onclick="openTechDetail('${encodeURIComponent(t.name)}')">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">${miskEscape(t.name)}</h3><span class="status-badge">${miskEscape(t.role)}</span></div>
+        <p style="margin:8px 0 0">📞 <b dir="ltr">${miskEscape(t.phone)}</b></p>
+        <p style="margin:4px 0">📍 المحافظة: <b>${miskEscape(t.governorate)}</b></p>
+        <p style="margin:4px 0">🗺️ الخط: <b>${miskEscape(String(t.line))}</b></p>
+        <p style="margin:4px 0">👤 يوزر: ${miskEscape(t.username)}</p>
+        <hr>
+        <p style="margin:0">شغل: <b>${t.total}</b> | نشط: <b>${t.active}</b> | اتسلم: <b style="color:#2ecc71">${t.done}</b> | مشاكل: <b style="color:#e67e22">${t.problem}</b> | في العهدة: <b>${t.custody}</b></p>
+      </div>`).join('') : '<p>لا توجد نتائج</p>';
+    });
+  };
+  renderCards();
+  document.getElementById('teamSearch')?.addEventListener('input', e=>renderCards(e.target.value));
+  document.getElementById('teamGovFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||''));
+  document.getElementById('teamRoleFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||''));
 }
 /* ===== حفظ آخر صفحة: dashboard.js هو المسؤول، هنا بنسمع الكليك بس ===== */
 document.addEventListener("click", (e)=>{
