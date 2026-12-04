@@ -230,7 +230,10 @@ function renderWarehouse(){
   }
   let prev=document.getElementById("warehousePreview");
   if(prev) prev.innerHTML=mine.slice(0,5).map(w=>`<div style="font-size:12px;line-height:2">${w.serial} - ${w.model||""} - ${w.tech||""} - ${w.date_received||""}</div>`).join("")+(mine.length>5?`<div style="font-size:12px">... و ${mine.length-5} جهاز تاني</div>`:"");
-  if(activeTab==="warehouse") renderWarehouseList();
+  let inv = document.getElementById("inventoryPage");
+if(inv) renderInventoryPage(inv);
+let wl = document.getElementById("warehouseList");
+if(wl) renderInventoryPage(wl);
 }
 let warehouseTab='all_pending';
 let warehouseSearch='';
