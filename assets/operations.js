@@ -130,25 +130,7 @@ async function login(e){
   }
   return false;
 }
-/* ===== العلاج: رجّع آخر صفحة - بتحاول 5 مرات مش مرة واحدة ===== */
-function restoreLastPage(){
-  let last = readLastPage();
-  if(last !== "inventory") return;
-  if(_restoreTries >= 5) return;
-  _restoreTries++;
-  let box = document.getElementById("inventoryPage");
-  if(!box){
-    let main = document.getElementById("workspaceContent") || document.getElementById("appPage") || document.body;
-    if(!main){ setTimeout(restoreLastPage, 500); return; }
-    box = document.createElement("div");
-    box.id = "inventoryPage";
-    main.appendChild(box);
-  }
-  box.style.display = "block";
-  try{ renderInventoryPage(box); }catch(e){}
-  setTimeout(restoreLastPage, 700);
-}
-function afterLogin(){
+
   if(!userObj) return;
   _autoLoginDone = true;
    // الحل النهائي: متحكمش في الظهور بالـ hidden - الـ data-auth هو اللي بيتحكم من الـ head
