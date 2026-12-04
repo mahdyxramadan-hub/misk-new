@@ -243,14 +243,11 @@ function renderWarehouseList(){
   let inv=document.getElementById("inventoryPage");
   if(inv) renderInventoryPage(inv);
   [box, inv].forEach(function(el){
-    if(!el) return;
-    el.style.display = "block";
-    let anc = el.parentElement;
-    while(anc && anc !== document.body){
-      anc.style.display = "block";
-      anc = anc.parentElement;
-    }
-  });
+  if(!el) return;
+  el.classList.remove("hidden");
+  el.removeAttribute("hidden");
+  el.style.setProperty("display", "block", "important");
+});
 }
 function downloadWarehouseExcel(){
   let source = allWarehouse;
