@@ -1071,9 +1071,10 @@ async function getInvTechs(){
 }
 /* renderInventoryPage - بيرسم في كل أماكن المخزن، مش واحد بس، وبدون force display */
 function renderInventoryPage(target){
- let box = target || document.querySelector("#inventoryPage");
-if(!box) return;
-let boxes = [box];
+ let boxes = [];
+if(target) boxes.push(target);
+document.querySelectorAll("#inventoryPage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); });
+if(!boxes.length) return;
   if(!boxes.length) return;
   let isAdmin = userObj?.isAdmin;
   let myName = String(userObj?.name||"").trim();
@@ -1112,7 +1113,12 @@ let boxes = [box];
     return `<tr><td>${miskEscape(w.serial)}</td><td>${miskEscape(w.tech||"")}</td><td>${miskEscape(w.model||"")}</td><td>${miskEscape(w.province||"")}</td><td>${isDel ? '<span class="status-badge">تم تركيبه</span>' : '<span class="status-badge success">في العهدة</span>'}</td><td>${miskEscape(w.date_received||"")}</td></tr>`;
   }).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px;color:#a8b4c6">مفيش سيريالات - allWarehouse فاضي</td></tr>'}</tbody></table></div>
   <p id="inventoryCount">إجمالي: ${display.length} سيريال</p>`;
-  boxes.forEach(box=>{ box.innerHTML = html; });
+   boxes.forEach(box=>{
+  box.innerHTML = html;
+  box.classList.remove("hidden");
+  box.removeAttribute("hidden");
+  box.style.display = "block";
+});
   getInvTechs().then(techs=>{
     document.querySelectorAll("#invFilterTech").forEach(sel=>{
       sel.innerHTML = `<option value="">كل الفنيين</option>` + techs.map(t=>`<option value="${miskEscape(t)}">${miskEscape(t)}</option>`).join('');
