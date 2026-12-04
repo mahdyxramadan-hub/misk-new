@@ -1319,6 +1319,34 @@ async function renderArchivePage(target){
   if(!userObj?.isAdmin && userObj?.name){ all = all.filter(a=> normTechKey(getJobTech(a))===normTechKey(userObj.name)); }
   let dates = [...new Set(all.map(a => a.archive_date || fmtDate(a.created_at)).filter(Boolean))].sort().reverse();
   if(!archivePageDate) archivePageDate = dates[0] || todayStr();
+  // ===== الفني: أرشيفي - بالأيام + تفاصيل قابلة للفتح =====
+if(!userObj?.isAdmin){
+  const byDay = {};
+  all.forEach(a=>{
+    const d = a.archive_date || fmtDate(a.delivered_at || a.created_at);
+    if(!byDay[d]) byDay[d] = [];
+    byDay[d].push(a);
+  });
+  const days = Object.keys(byDay).sort().reverse();
+  const totalTech = days.reduce((s,d)=>s+byDay[d].length,0);
+  boxes.forEach(b=>{
+    b.innerHTML = `<div class="panel"><h2>أرشيفي - ${userObj?.name||''}</h2><p>عدد الأوردرات اللي قفلتها كل يوم - دوس عرض التفاصيل عشان تشوف الأرضي والسيريال</p>
+    <div style="display:flex;gap:10px;margin:14px 0"><div class="metric glass"><span>إجمالي اللي قفلته</span><strong>${totalTech}</strong></div><div class="metric glass"><span>عدد الأيام</span><strong>${days.length}</strong></div></div>
+    ${days.length ? days.map((d,idx)=>`
+      <div style="border:1px solid #2a3442;border-radius:10px;padding:12px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>${d} - قفلت ${byDay[d].length} أوردر</strong>
+          <button class="secondary" onclick="document.getElementById('day-${idx}').style.display = document.getElementById('day-${idx}').style.display==='none' ? 'block' : 'none'; this.textContent = this.textContent.includes('عرض') ? 'إخفاء التفاصيل ▲' : 'عرض التفاصيل ▾'">عرض التفاصيل ▾</button>
+        </div>
+        <div id="day-${idx}" style="display:none;margin-top:10px">
+          <table style="width:100%"><thead><tr><th>الأرضي</th><th>السيريال اللي ركب</th><th>العميل</th></tr></thead>
+          <tbody>${byDay[d].map(a=>`<tr><td>${a.customer_phone || a.landline || a.phone || '—'}</td><td>${a.serial || a.device_serial || '—'}</td><td>${a.customer_name || ''}</td></tr>`).join('')}</tbody></table>
+        </div>
+      </div>`).join('') : '<p>لسه مفيش شغل متأرشف ليك</p>'}
+    </div>`;
+  });
+  return;
+}
   const draw = ()=>{
     let rows = all;
     let dateFilter = archivePageDate;
