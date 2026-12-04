@@ -144,9 +144,13 @@
     dedicated.classList.toggle('hidden',!managed);
     if(managed)views.show(id);else views.hide();
     $('overview').classList.toggle('hidden',!overview); $('settingsPanel').classList.toggle('hidden',id!=='settings'); $('workspaceContent').classList.toggle('hidden',overview||id==='settings'||managed||isWarehouse||isTeam||isArchive);
-    $('inventoryPage').classList.toggle('hidden',!isWarehouse);
+       $('inventoryPage').classList.toggle('hidden',!isWarehouse);
     $('teamPage').classList.toggle('hidden',!isTeam);
     $('archivePage').classList.toggle('hidden',!isArchive);
+    // إصلاح مهم: المخزن والفريق والأرشيف كانوا بيفرضوا display:block على بعض
+    $('inventoryPage').style.display = isWarehouse ? 'block' : 'none';
+    $('teamPage').style.display = isTeam ? 'block' : 'none';
+    $('archivePage').style.display = isArchive ? 'block' : 'none';
     if(isArchive){
       $('pageTitle').textContent='الأرشيف';
       $('breadcrumbLabel').textContent='Archive';
