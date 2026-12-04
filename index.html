@@ -11,13 +11,7 @@
   body.details-open #appPage{ display:none !important; visibility:hidden !important; }
   body.details-open #details{ display:block !important; }
   body.details-open{ touch-action:pan-y !important; }
-  #dSerial{ font-size:18px !important; font-weight:bold !important; text-align:center !important; direction:ltr !important; }
-  #barcodeModal{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.94); z-index:20000; align-items:center; justify-content:center; padding:12px; overflow-y:auto; }
-  #barcodeModal.open{ display:flex !important; }
-  #barcodeReaderBox{ width:100%; max-width:460px; border-radius:16px; overflow:hidden; background:#000; margin:0 auto; }
-  #barcodeReaderBox video{ width:100% !important; border-radius:16px; }
-  #confirmBox{ display:none; background:#fff7e6; border:2px solid #ff7a00; border-radius:14px; padding:12px; margin-top:10px; }
-  #confirmBox.show{ display:block !important; }
+  #dSerial{ font-size:18px !important; font-weight:bold !important; text-align:center !important; direction:ltr !important; text-transform:uppercase !important; }
 </style><script>
   (function(){
     var saved = null;
@@ -151,14 +145,13 @@
 <div class="d-head"><button class="back" onclick="closeDetails()">← رجوع</button><b id="dTitle" style="font-size:18px">تفاصيل المهمة</b></div>
 <div class="d-box"><h3 id="dCustomer" style="margin:0"></h3><p id="dMeta" style="font-size:13px;color:#555;line-height:1.8"></p><p id="dComment" style="font-size:13px"></p></div>
 <div class="d-box"><b>📷 الصور الاجبارية - 3 صور</b><div class="imgs" id="dPhotos"></div><p style="font-size:12px;color:#777">دوس على أي صورة عشان تصورها أو تشوفها</p></div>
-<div class="d-box"><b>🔢 السيريال</b><input id="dSerial" class="serial" placeholder="اضافة سيريال - امسح الباركود بالكاميرا"><div class="row"><button class="whiteBtn" onclick="openBarcodeScanner(currentDetailId)" style="background:#22c55e;color:#fff;border:0">📷 امسح الباركود بالكاميرا</button></div><div class="row"><button class="blueBtn" onclick="openUpDownOnly(currentDetailId, document.getElementById('dCustomer').innerText)" id="dUpDownBtn">⬆️ Up / ⬇️ Down *</button><button class="blueBtn" onclick="openRecipientOnly(currentDetailId, document.getElementById('dCustomer').innerText)" id="dRecipientBtn">👤 المستلم *</button></div><button class="btn2" onclick="openStatusModal(currentDetailId, document.getElementById('dCustomer').innerText)" id="dStatusBtn">📋 حالة الزيارة - تأجيل / لم يتم الرد / رفض</button><button class="bigSave" onclick="saveSerial(currentDetailId)">💾 حفظ وارسال للمتابع</button><p style="font-size:12px;color:#777;text-align:center">هيتأكد من الصور والـ Up/Down والمستلم قبل الحفظ</p></div>
+<div class="d-box"><b>🔢 السيريال</b><input id="dSerial" class="serial" placeholder="اكتب السيريال يدوي - مثال: 46485454C2A40734" autocomplete="off" autocapitalize="characters"><div class="row"><button class="blueBtn" onclick="openUpDownOnly(currentDetailId, document.getElementById('dCustomer').innerText)" id="dUpDownBtn">⬆️ Up / ⬇️ Down *</button><button class="blueBtn" onclick="openRecipientOnly(currentDetailId, document.getElementById('dCustomer').innerText)" id="dRecipientBtn">👤 المستلم *</button></div><button class="btn2" onclick="openStatusModal(currentDetailId, document.getElementById('dCustomer').innerText)" id="dStatusBtn">📋 حالة الزيارة - تأجيل / لم يتم الرد / رفض</button><button class="bigSave" onclick="saveSerial(currentDetailId)">💾 حفظ وارسال للمتابع</button><p style="font-size:12px;color:#777;text-align:center">اكتب السيريال المكتوب تحت الباركود على الجهاز - هيتأكد من الصور والـ Up/Down والمستلم قبل الحفظ</p></div>
 </div>
 <div id="upDownModal"><div class="box"><h3>📶 حالة الخط ايه؟</h3><p id="upDownCustomer"></p><button style="background:#1aa34a;color:#fff" onclick="chooseUpDown('Up')">⬆️ Up</button><button style="background:#fff;color:#1aa34a;border:2px solid #1aa34a" onclick="chooseUpDown('Down')">⬇️ Down</button><button style="background:#333;color:#fff" onclick="closeUpDown()">↩️ الرجوع - من غير تسجيل</button></div></div>
 <div id="recipientModal"><div class="box"><h3>👤 مين اللي استلم؟</h3><p id="recipientCustomer"></p><button style="background:#1aa34a;color:#fff" onclick="chooseRecipient('الزوج')">👨 الزوج</button><button style="background:#1aa34a;color:#fff" onclick="chooseRecipient('الزوجة')">👩 الزوجة</button><button style="background:#1aa34a;color:#fff" onclick="chooseRecipient('نجله')">🧒 نجله</button><button style="background:#1aa34a;color:#fff" onclick="chooseRecipient('مستأجر')">🏠 مستأجر</button><button style="background:#dc3545;color:#fff" onclick="clearRecipientChoice()">🗑️ مسح الاختيار</button><button style="background:#333;color:#fff" onclick="chooseRecipient('الرجوع')">↩️ الرجوع - من غير تسجيل</button></div></div>
 <div id="statusModal"><div class="box"><h3>📋 حالة الزيارة</h3><p id="statusCustomer"></p><button style="background:#fff;color:#1aa34a;border:2px solid #1aa34a" onclick="selectStatusOption('تأجيل')">⏰ تأجيل</button><button style="background:#fff;color:#1aa34a;border:2px solid #1aa34a" onclick="selectStatusOption('لم يتم الرد')">📞 لم يتم الرد</button><button style="background:#fff;color:#1aa34a;border:2px solid #1aa34a" onclick="selectStatusOption('رفض الزيارة')">🚫 رفض الزيارة</button><p id="selectedStatusLabel" style="font-weight:bold;color:#dc3545"></p><textarea id="statusComment" placeholder="اكتب كومنت - مثال: العميل مش موجود، التليفون مقفول..." rows="3" style="border-radius:12px;text-align:right"></textarea><button style="background:#00a651;color:#fff" onclick="confirmStatus()">✅ حفظ الحالة وارسال للمتابع أوتوماتيك</button><button style="background:#333;color:#fff" onclick="closeStatusModal()">✖️ اقفل من غير حفظ</button></div></div>
 <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="photoGalleryInput" accept="image/*" class="hidden">
-<input type="file" id="serialCamInput" accept="image/*" capture="environment" class="hidden">
 <div id="photoModal" style="position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:10001;display:none;align-items:center;justify-content:center;padding:12px" onclick="this.style.display='none'"><div style="text-align:center"><img id="photoModalImg" style="max-width:100%;max-height:80vh;border-radius:12px"><br><button onclick="event.stopPropagation();rotatePhotoModal()" style="background:#ff7a00;color:#fff;width:auto;padding:12px 20px;margin-top:10px;border:0;border-radius:50px">↻ تدوير الصورة</button></div></div>
 <div id="photoCamModal"><div class="box"><h3 id="photoCamTitle">📷 صور وش الجهاز</h3><p id="photoCamMsg" style="font-weight:bold">هتصور ازاي؟ اختار:</p><button style="background:#007bff;color:#fff" onclick="capturePhoto()">📷 صوّر بالكاميرا - كاميرا التليفون</button><button style="background:#ff7a00;color:#fff" onclick="openPhotoFile()">🖼️ اختار من الاستوديو</button><button style="background:#333;color:#fff" onclick="closePhotoCam()">✖️ اقفل من غير حفظ</button></div></div>
 <div id="sendLockModal"><div class="box" style="max-width:420px"><h2 style="margin:0">🔒 مطلوب منك عشان تكمل</h2><p id="lockCustomer" style="font-weight:bold"></p><div id="lockNetWarn" style="background:#ffe6e6;border:1px solid #dc3545;color:#dc3545;padding:10px;border-radius:12px;font-size:14px;font-weight:bold;margin:8px 0;display:none">⚠️ مفيش نت عندك - الرسالة متحفظة - اول ما النت يرجع ابعتها</div><p id="lockStatus" style="font-size:14px;line-height:1.8"></p><button id="btnSendBoth" style="background:#25D366;color:#fff" onclick="sendToFollowerOnly()">👤 ارسال للمتابع - واتساب ماسنجر + الصور</button><p style="font-size:12px;color:#666">هيفتح مشاركة فيها النص + الـ 3 صور جاهزين - اختار واتساب ماسنجر ودوس ارسال</p><div id="lockConfirmBox" style="display:none;background:#fff7e6;border:1px solid #ff7b00;border-radius:12px;padding:12px;margin-top:8px"><p id="lockConfirmText" style="font-weight:bold;margin:0 0 8px"></p><div class="row"><button onclick="confirmSendYes()" style="background:#00a651;color:#fff">✅ ايوه بعت للمتابع</button><button onclick="confirmSendNo()" style="background:#dc3545;color:#fff">❌ لا لسه</button></div></div><button onclick="closeLockBack()" style="background:#333;color:#fff;margin-top:14px">⬅️ رجوع - هبعت بعدين</button></div></div>
@@ -167,11 +160,9 @@
 <div id="azkarModal"><div class="box" style="text-align:right;max-height:88vh;overflow-y:auto"><h3 style="margin:0 0 10px">📖 الأذكار وحصن المسلم</h3><div id="azkarFull" style="line-height:2;font-size:15px"></div><button onclick="closeAzkar()" style="background:#333;color:#fff">✖️ اقفل</button></div></div>
 <div id="passModal"><div class="box"><h3 style="margin:0 0 8px">🔐 تريد تغيير الباسورد؟</h3><p style="font-size:14px;line-height:1.7">لو حابب تغير الباسورد بتاعك، اكتب الجديد هنا. لو مش حابب دوس تخطي.</p><input id="newPassInput" type="password" placeholder="الباسورد الجديد"><button onclick="doChangePass()" style="background:#00a651;color:#fff">✅ تغيير الباسورد</button><button onclick="closePassModal()" style="background:#333;color:#fff">⏭️ تخطي - مش عايز أغير</button></div></div>
 
-<div id="barcodeModal"><div style="width:100%;max-width:460px;text-align:center"><h3 style="color:#fff;margin:0 0 6px">📷 امسح الباركود</h3><p style="color:#ccc;font-size:13px;margin:0 0 12px">خلي الموبايل عدل مش مايل، وقرب 7 سم<br><span style="color:#ffcc00;font-size:12px">هيوريك الرقم الأول، دوس صح لو مظبوط</span></p><div id="barcodeReaderBox"></div><p id="barcodeMsg" style="color:#22c55e;font-weight:bold;min-height:22px;margin:10px 0"></p><div id="confirmBox"><p style="color:#111;margin:0 0 6px;font-weight:bold">الرقم اللي اتقرا:</p><p id="confirmSerial" style="color:#111;font-size:20px;font-weight:900;direction:ltr;margin:0 0 10px;letter-spacing:1px"></p><p style="color:#666;font-size:12px;margin:0 0 10px">قارنه بالرقم المكتوب تحت الباركود على الجهاز</p><div style="display:flex;gap:8px"><button onclick="confirmSerialYes()" style="flex:1;background:#22c55e;color:#fff;padding:12px;border:0;border-radius:12px;font-weight:bold">✅ صح - استخدمه</button><button onclick="confirmSerialNo()" style="flex:1;background:#dc3545;color:#fff;padding:12px;border:0;border-radius:12px;font-weight:bold">❌ غلط - جرب تاني</button></div></div><button onclick="document.getElementById('barcodeFileInput').click()" style="background:#007bff;color:#fff;width:100%;padding:14px;border:0;border-radius:12px;font-weight:bold;font-size:16px">📸 صور الباركود واقراه من صورة</button><input type="file" id="barcodeFileInput" accept="image/*" capture="environment" style="display:none" onchange="scanBarcodeFromPhoto(event)"><div style="display:flex;gap:8px;margin:10px 0"><button onclick="toggleBarcodeTorch()" style="flex:1;background:#ffcc00;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔦 فلاش</button><button onclick="captureBarcodePhoto()" style="flex:1;background:#fff;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔄 اقرا تاني</button></div><input id="barcodeManual" placeholder="اكتب السيريال يدوي - مثال: 4648545C2A40734" style="width:100%;padding:12px;border-radius:12px;border:0;text-align:center;direction:ltr;font-weight:bold;box-sizing:border-box"><button onclick="useManualBarcode()" style="background:#22c55e;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px;font-weight:bold">✅ استخدم السيريال ده</button><button onclick="closeBarcodeScanner()" style="background:#333;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px">✖️ اقفل من غير سكان</button></div></div>
-
 <script>
   (function(){ if(window.__miskWasLogged){ document.documentElement.setAttribute('data-auth','app'); try{ document.body.setAttribute('data-auth','app'); }catch(e){} } })();
-</script><script src="assets/vendor/supabase.js"></script><script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script>
+</script><script src="assets/vendor/supabase.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script>
 <script>
 /* ===== صفحة واحدة بس: التفاصيل لوحدها ===== */
 (function(){
@@ -211,137 +202,6 @@
   setInterval(sync, 1000);
   setTimeout(sync, 500);
 })();
-/* ===== سكانر - قراءة من الشخط بس + تأكيد قبل الكتابة ===== */
-var _hq = null;
-var _hqRunning = false;
-var _hqDone = false;
-var _pendingSerial = '';
-function isValidSerial(txt){
-  txt = (txt||'').trim().toUpperCase();
-  // السيريال الصح: 14 حرف/رقم، وبيبدأ بـ 4 و فيه C و A زي 4648545C2A40734
-  // لو فيه H أو T أو S كتير يبقى دي قراءة OCR غلط، نرفضها
-  if(txt.length !== 14) return false;
-  if(/[^A-Z0-9]/.test(txt)) return false;
-  if(txt.indexOf('HT') !== -1 || txt.indexOf('SNEL') !== -1) return false;
-  // لازم يكون فيه أرقام وحروف
-  if(!/[0-9]/.test(txt) || !/[A-Z]/.test(txt)) return false;
-  return true;
-}
-window.openBarcodeScanner = function(id){
-  _hqDone = false;
-  _pendingSerial = '';
-  var m = document.getElementById('barcodeModal');
-  if(!m) return;
-  m.classList.add('open');
-  var cb = document.getElementById('confirmBox'); if(cb) cb.classList.remove('show');
-  var msg = document.getElementById('barcodeMsg');
-  if(msg) msg.textContent = 'بفتح الكاميرا...';
-  if(typeof Html5Qrcode === 'undefined'){
-    if(msg) msg.textContent = 'المكتبة متحملتش، اتأكد إن النت شغال وافتح تاني';
-    return;
-  }
-  try{ if(_hq) _hq.clear(); }catch(e){}
-  _hq = new Html5Qrcode("barcodeReaderBox");
-  var formats = [];
-  try{ formats = [ Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39, Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.UPC_A ]; }catch(e){}
-  var config = {
-    fps: 30,
-    qrbox: function(w,h){ return { width: Math.floor(w * 0.92), height: Math.floor(h * 0.35) }; },
-    aspectRatio: 1.0,
-    formatsToSupport: formats,
-    experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-    videoConstraints: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 }, focusMode: "continuous" }
-  };
-  _hq.start({ facingMode: "environment" }, config,
-    function(txt){ onBarcodeRaw(txt); },
-    function(err){}
-  ).then(function(){
-    _hqRunning = true;
-    if(msg) msg.textContent = 'خلي الموبايل عدل، وقرب 7 سم...';
-  }).catch(function(e){
-    if(msg) msg.textContent = 'اسمح للكاميرا من المتصفح، أو صور بالزرار الأزرق';
-  });
-};
-function onBarcodeRaw(txt){
-  if(_hqDone) return;
-  txt = String(txt||'').trim().replace(/^SN[:\s]*/i,'').toUpperCase();
-  if(!txt) return;
-  // لو الرقم مش مظبوط، متكتبوش، ووريك إنه غلط
-  if(!isValidSerial(txt)){
-    var msg = document.getElementById('barcodeMsg');
-    if(msg) msg.textContent = 'قراءة غلط، هحاول تاني... (' + txt + ')';
-    return;
-  }
-  // وقف القراءة ووريك الرقم للتأكيد
-  _hqDone = true;
-  _pendingSerial = txt;
-  var msg2 = document.getElementById('barcodeMsg');
-  if(msg2) msg2.textContent = 'اتقرا، اتأكد منه تحت:';
-  var cb = document.getElementById('confirmBox');
-  var cs = document.getElementById('confirmSerial');
-  if(cs) cs.textContent = txt;
-  if(cb) cb.classList.add('show');
-  try{ navigator.vibrate && navigator.vibrate(150); }catch(e){}
-  // وقف الكاميرا عشان الصورة تثبت
-  try{ if(_hq && _hqRunning){ _hq.pause(); } }catch(e){}
-}
-function confirmSerialYes(){
-  if(!_pendingSerial) return;
-  var s = document.getElementById('dSerial');
-  if(s){ s.value = _pendingSerial; s.dispatchEvent(new Event('input', {bubbles:true})); s.dispatchEvent(new Event('change', {bubbles:true})); }
-  closeBarcodeScanner();
-}
-function confirmSerialNo(){
-  _hqDone = false;
-  _pendingSerial = '';
-  var cb = document.getElementById('confirmBox'); if(cb) cb.classList.remove('show');
-  var msg = document.getElementById('barcodeMsg');
-  if(msg) msg.textContent = 'تمام، جرب تاني، قرب أكتر وخلي الموبايل عدل...';
-  try{ if(_hq && _hqRunning){ _hq.resume(); } }catch(e){}
-}
-function scanBarcodeFromPhoto(event){
-  var file = event.target.files && event.target.files[0];
-  if(!file) return;
-  var msg = document.getElementById('barcodeMsg');
-  if(msg) msg.textContent = 'بقرا الصورة... ثانية واحدة';
-  var reader = new Html5Qrcode("barcodeReaderBox");
-  reader.scanFile(file, true).then(function(txt){
-    onBarcodeRaw(txt);
-  }).catch(function(){
-    if(msg) msg.textContent = 'الصورة دي ملقطتش، جرب تقرب أكتر وتخلي الموبايل عدل';
-  });
-  event.target.value = '';
-}
-function useManualBarcode(){
-  var v = (document.getElementById('barcodeManual').value||'').trim().replace(/^SN[:\s]*/i,'').toUpperCase();
-  if(!v){ alert('اكتب السيريال الأول'); return; }
-  if(!isValidSerial(v)){
-    if(!confirm('الرقم ده شكله مش مظبوط (' + v + ')\nالصح بيكون 14 حرف زي 4648545C2A40734\nمتأكد عايز تستخدمه؟')) return;
-  }
-  _pendingSerial = v;
-  var s = document.getElementById('dSerial');
-  if(s){ s.value = v; s.dispatchEvent(new Event('input', {bubbles:true})); s.dispatchEvent(new Event('change', {bubbles:true})); }
-  closeBarcodeScanner();
-}
-function toggleBarcodeTorch(){
-  try{ if(_hq && _hqRunning) _hq.toggleFlash(); }catch(e){}
-}
-function captureBarcodePhoto(){
-  document.getElementById('barcodeFileInput').click();
-}
-function switchBarcodeCamera(){}
-async function closeBarcodeScanner(){
-  var m = document.getElementById('barcodeModal');
-  if(m) m.classList.remove('open');
-  try{ if(_hq && _hqRunning){ await _hq.stop(); _hqRunning = false; } }catch(e){}
-  try{ if(_hq) await _hq.clear(); }catch(e){}
-  var box = document.getElementById('barcodeReaderBox'); if(box) box.innerHTML = '';
-  var man = document.getElementById('barcodeManual'); if(man) man.value='';
-  var msg = document.getElementById('barcodeMsg'); if(msg) msg.textContent='';
-  var cb = document.getElementById('confirmBox'); if(cb) cb.classList.remove('show');
-  _pendingSerial = '';
-  _hqDone = false;
-}
 var _origArchiveToday = window.archiveTodayJobs;
 window.archiveTodayJobs = function(){
   var d = (document.getElementById('archiveDate') && document.getElementById('archiveDate').value) ||
