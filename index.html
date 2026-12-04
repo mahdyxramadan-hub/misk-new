@@ -1,4 +1,38 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b13"><meta name="description" content="MISK IT — منصة إدارة العمليات والمهام والفنيين"><title>MISK IT | لوحة التحكم</title><link rel="icon" href="assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/legacy.css"><link rel="stylesheet" href="assets/dashboard.css"><link rel="stylesheet" href="assets/workspaces.css"></head><body><section id="loginPage" class="login-scene"><div class="login-card glass"><a class="brand" href="index.html"><img src="assets/logo.svg" alt=""><span>MISK IT<small>INFORMATION TECHNOLOGY</small></span></a><span class="eyebrow">YOUR WORKSPACE, CONNECTED</span><h1>مرحبًا بعودتك</h1><p>سجّل دخولك لإدارة عملياتك من مكان واحد</p><form onsubmit="event.preventDefault();login(event)"><label for="user">اسم المستخدم</label><input id="user" autocomplete="username" required placeholder="اسم المستخدم أو رقم الهاتف"><label for="pass">كلمة المرور</label><input id="pass" type="password" autocomplete="current-password" required placeholder="أدخل كلمة المرور"><button class="primary" type="submit">تسجيل الدخول <span>←</span></button><p id="loginMsg" role="alert"></p></form><a class="preview-link" href="preview.html">استكشف معاينة التصميم ←</a><footer>منصة MISK IT لإدارة العمليات</footer></div></section><div id="appPage" class="hidden">
+<!doctype html><html lang="ar" dir="rtl" data-auth="login"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b13"><meta name="description" content="MISK IT — منصة إدارة العمليات والمهام والفنيين"><title>MISK IT | لوحة التحكم</title><link rel="icon" href="assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/legacy.css"><link rel="stylesheet" href="assets/dashboard.css"><link rel="stylesheet" href="assets/workspaces.css"><style>
+  /* ===== الحل النهائي: ولا صفحة تترسم قبل ما نعرف انت داخل ولا لا ===== */
+  /* الافتراضي: الاتنين مخفيين - السكربت اللي تحت هو اللي يقرر قبل الرسم */
+  #loginPage, #appPage { display: none !important; }
+  html[data-auth="login"] #loginPage { display: block !important; }
+  html[data-auth="app"] #appPage { display: block !important; }
+  /* لو الـ hidden اتحط بالغلط، الـ data-auth يكسب */
+  html[data-auth="app"] #loginPage { display: none !important; }
+  html[data-auth="login"] #appPage { display: none !important; }
+</style><script>
+  /* ===== بيتنفذ قبل الرسم - مفيش وميض دخول ===== */
+  (function(){
+    var saved = null;
+    try{ saved = localStorage.getItem('misk_user') || sessionStorage.getItem('misk_user'); }catch(e){}
+    if(!saved){
+      try{
+        var m = document.cookie.match(/(?:^|; )misk_user=([^;]*)/);
+        if(m) saved = decodeURIComponent(m[1]);
+      }catch(e){}
+    }
+    var isLogged = false;
+    if(saved){
+      try{ var u = JSON.parse(saved); if(u && (u.username || u.name)) isLogged = true; }catch(e){}
+    }
+    // لو داخل: اظهر التطبيق من أول لحظة، ومتورينيش الدخول خالص
+    // لو مش داخل: اظهر الدخول
+    document.documentElement.setAttribute('data-auth', isLogged ? 'app' : 'login');
+    window.__miskWasLogged = isLogged;
+    window.__isAutoLogin = isLogged;
+    // انقلها للـ body أول ما يجهز
+    document.addEventListener('DOMContentLoaded', function(){
+      try{ document.body.setAttribute('data-auth', document.documentElement.getAttribute('data-auth')); }catch(e){}
+    });
+  })();
+</script></head><body data-auth="login"><section id="loginPage" class="login-scene"><div class="login-card glass"><a class="brand" href="index.html"><img src="assets/logo.svg" alt=""><span>MISK IT<small>INFORMATION TECHNOLOGY</small></span></a><span class="eyebrow">YOUR WORKSPACE, CONNECTED</span><h1>مرحبًا بعودتك</h1><p>سجّل دخولك لإدارة عملياتك من مكان واحد</p><form onsubmit="event.preventDefault();login(event)"><label for="user">اسم المستخدم</label><input id="user" autocomplete="username" required placeholder="اسم المستخدم أو رقم الهاتف"><label for="pass">كلمة المرور</label><input id="pass" type="password" autocomplete="current-password" required placeholder="أدخل كلمة المرور"><button class="primary" type="submit">تسجيل الدخول <span>←</span></button><p id="loginMsg" role="alert"></p></form><a class="preview-link" href="preview.html">استكشف معاينة التصميم ←</a><footer>منصة MISK IT لإدارة العمليات</footer></div></section><div id="appPage">
 <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
 <div style="display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e5e7eb;padding:4px 8px;border-radius:20px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)">
 <span style="width:8px;height:8px;background:#22c55e;border-radius:50%;display:inline-block"></span>
@@ -144,4 +178,12 @@
 <div id="azkarModal"><div class="box" style="text-align:right;max-height:88vh;overflow-y:auto"><h3 style="margin:0 0 10px">📖 الأذكار وحصن المسلم</h3><div id="azkarFull" style="line-height:2;font-size:15px"></div><button onclick="closeAzkar()" style="background:#333;color:#fff">✖️ اقفل</button></div></div>
 <div id="passModal"><div class="box"><h3 style="margin:0 0 8px">🔐 تريد تغيير الباسورد؟</h3><p style="font-size:14px;line-height:1.7">لو حابب تغير الباسورد بتاعك، اكتب الجديد هنا. لو مش حابب دوس تخطي.</p><input id="newPassInput" type="password" placeholder="الباسورد الجديد"><button onclick="doChangePass()" style="background:#00a651;color:#fff">✅ تغيير الباسورد</button><button onclick="closePassModal()" style="background:#333;color:#fff">⏭️ تخطي - مش عايز أغير</button></div></div>
 
-<script src="assets/vendor/supabase.js"></script><script src="assets/vendor/zxing.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script></body></html>
+<script>
+  /* حارس قبل تحميل باقي السكربتات: لو داخل، متخليش أي سكربت يرجعك للدخول */
+  (function(){
+    if(window.__miskWasLogged){
+      document.documentElement.setAttribute('data-auth','app');
+      try{ document.body.setAttribute('data-auth','app'); }catch(e){}
+    }
+  })();
+</script><script src="assets/vendor/supabase.js"></script><script src="assets/vendor/zxing.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script></body></html>
