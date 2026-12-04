@@ -45,7 +45,6 @@ function getRoleFromDb(t){
   if(n.includes("admin")||n.includes("ادمن")) return "admin";
   return "tech";
 }
-/* ===== حفظ الدخول ===== */
 function saveLogin(u){
   try{ localStorage.setItem('misk_user', JSON.stringify(u)); }catch(e){}
   try{ sessionStorage.setItem('misk_user', JSON.stringify(u)); }catch(e){}
@@ -707,6 +706,7 @@ async function loadArchive(){
   let {data}=await supabaseClient.from(ARCHIVE_TABLE).select("*").order("created_at",{ascending:false}).limit(50000);
   archivedJobs=data||[];
   renderArchive();
+  try{ const ap=document.getElementById("archivePage"); if(ap && !ap.classList.contains("hidden") && typeof renderArchivePage==="function") renderArchivePage(); }catch(e){}
 }
 async function archiveJobs(date, onlyDelivered){
   if(!userObj.isAdmin) return alert("الأدمن بس");
@@ -744,9 +744,11 @@ async function archiveJobs(date, onlyDelivered){
 function archiveOldJobs(){ let date = document.getElementById("manualArchiveDate")?.value?.trim() || todayStr(); return archiveJobs(date, false); }
 function archiveTodayJobs(){ return archiveJobs(todayStr(), true); }
 function getArchiveRows(date){
+  if(!date && typeof archivePageDate!=="undefined" && archivePageDate && archivePageDate!=="__all") date = archivePageDate;
   date = date || document.getElementById("archiveDate")?.value || todayStr();
   let all = archivedJobs || [];
   if(!userObj?.isAdmin && userObj?.name){ all = all.filter(a=> normTechKey(getJobTech(a))===normTechKey(userObj.name)); }
+  if(date==="__all" || !date) return all;
   return all.filter(a => (a.archive_date || fmtDate(a.created_at)) === date);
 }
 function renderArchive(){
@@ -788,7 +790,7 @@ async function shareArchiveTicket(idx){
   catch(e){ prompt("انسخ التيكت:", txt); }
 }
 function exportArchive(mode){
-  let date = document.getElementById("archiveDate")?.value || todayStr();
+  let date = (typeof archivePageDate!=="undefined" && archivePageDate && archivePageDate!=="__all") ? archivePageDate : (document.getElementById("archiveDate")?.value || todayStr());
   let rows = getArchiveRows(date);
   if(!rows.length) return alert("مفيش أرشيف لليوم ده");
   if(!mode){
@@ -1295,6 +1297,107 @@ async function renderTeamPage(target){
   document.getElementById('teamSearch')?.addEventListener('input', e=>renderCards(e.target.value));
   document.getElementById('teamGovFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||''));
   document.getElementById('teamRoleFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||''));
+}
+/* ===== صفحة الأرشيف - renderArchivePage ===== */
+let archivePageDate = "";
+let archivePageSearch = "";
+let archivePageStatus = "all";
+async function renderArchivePage(target){
+  let boxes = [];
+  if(target) boxes.push(target);
+  document.querySelectorAll("#archivePage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); });
+  if(!boxes.length) return;
+  boxes.forEach(b=>{ b.innerHTML = '<div class="panel"><h2>الأرشيف</h2><p>جارٍ تحميل الأرشيف...</p></div>'; });
+  if(!archivedJobs.length){
+    try{ await loadArchive(); }catch(e){}
+  }
+  let all = archivedJobs || [];
+  if(!userObj?.isAdmin && userObj?.name){ all = all.filter(a=> normTechKey(getJobTech(a))===normTechKey(userObj.name)); }
+  let dates = [...new Set(all.map(a => a.archive_date || fmtDate(a.created_at)).filter(Boolean))].sort().reverse();
+  if(!archivePageDate) archivePageDate = dates[0] || todayStr();
+  const draw = ()=>{
+    let rows = all;
+    let dateFilter = archivePageDate;
+    if(dateFilter && dateFilter !== "__all"){
+      rows = rows.filter(a => (a.archive_date || fmtDate(a.created_at)) === dateFilter);
+    }
+    let done = rows.filter(r => r.status === "تم التسليم").length;
+    let updated = rows.filter(r => r.comment && r.comment.trim() !== "" && r.status !== "تم التسليم").length;
+    let empty = rows.filter(r => !r.serial || r.serial === "لسه" || !r.status || r.status === "جديد").length;
+    let filtered = [...rows];
+    if(archivePageStatus === "done") filtered = filtered.filter(r=>r.status==="تم التسليم");
+    if(archivePageStatus === "updated") filtered = filtered.filter(r=>r.comment && r.comment.trim() !== "" && r.status !== "تم التسليم");
+    if(archivePageStatus === "empty") filtered = filtered.filter(r=>!r.serial || r.serial === "لسه" || !r.status || r.status === "جديد");
+    if(archivePageStatus === "problem") filtered = filtered.filter(r=>["تأجيل","لم يتم الرد","رفض الزيارة"].includes(r.status));
+    if(archivePageSearch){
+      let q = archivePageSearch.toLowerCase();
+      filtered = filtered.filter(r=> (String(r.customer_name||"")+" "+String(r.order||"")+" "+String(r.serial||"")+" "+getJobTech(r)+" "+String(r.landline||"")+" "+String(r.mobile||"")).toLowerCase().includes(q));
+    }
+    window._archivePageRows = filtered;
+    const html = `
+    <div class="panel">
+      <h2>تقفيل اليوم - أرشيف الشغل</h2>
+      <p>لما تقفل اليوم، الشغل بيتنقل هنا بكل حاجة: الصور، السيريال، الكومنت، Up/Down، المستلم. وبيتمسح من المهام بس عشان تاني يوم يبدأ فاضي. الأرشيف نفسه مش بيتمسح.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+        <input id="archiveCloseDate" type="text" value="${miskEscape(archivePageDate === "__all" ? todayStr() : archivePageDate)}" style="flex:1;min-width:140px;padding:10px" placeholder="DD-MM-YYYY">
+        <button onclick="archiveJobs(document.getElementById('archiveCloseDate').value, false); setTimeout(()=>renderArchivePage(), 500)" style="flex:1;min-width:180px;padding:12px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:800;cursor:pointer">أرشف وقفل شغل اليوم - الكل</button>
+        <button onclick="archiveJobs(document.getElementById('archiveCloseDate').value, true); setTimeout(()=>renderArchivePage(), 500)" style="flex:1;min-width:180px;padding:12px;border-radius:10px;border:0;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">أرشف اللي اتسلم بس</button>
+      </div>
+      <p style="font-size:12px;color:#666">تأكيد: لو اليوم ده اتأرشف قبل كده، النظام هيقولك ومش هيأرشف مرتين.</p>
+    </div>
+    <div class="panel">
+      <h2>تصفح الأرشيف - ${filtered.length} تيكت</h2>
+      <div class="inv-metrics">
+        <div class="inv-metric"><strong>${rows.length}</strong><small>إجمالي اليوم</small></div>
+        <div class="inv-metric"><strong>${done}</strong><small>تم التسليم</small></div>
+        <div class="inv-metric"><strong>${updated}</strong><small>عليه أبديت</small></div>
+        <div class="inv-metric"><strong>${empty}</strong><small>فاضي</small></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+        <select id="archivePageDateSel" style="padding:10px;flex:1;min-width:140px"><option value="__all" ${archivePageDate==="__all"?"selected":""}>كل الأيام (${all.length})</option>${dates.map(d=>`<option value="${d}" ${d===archivePageDate?"selected":""}>${d} (${all.filter(a=>(a.archive_date||fmtDate(a.created_at))===d).length})</option>`).join('')}</select>
+        <input id="archivePageSearchInput" placeholder="ابحث باسم العميل أو الأوردر أو السيريال أو الفني" style="flex:2;min-width:200px;padding:10px" value="${miskEscape(archivePageSearch)}">
+        <select id="archivePageStatusSel" style="padding:10px"><option value="all" ${archivePageStatus==="all"?"selected":""}>كل الحالات</option><option value="done" ${archivePageStatus==="done"?"selected":""}>تم التسليم بس</option><option value="updated" ${archivePageStatus==="updated"?"selected":""}>عليه أبديت</option><option value="problem" ${archivePageStatus==="problem"?"selected":""}>مشاكل - تأجيل / لم يتم الرد / رفض</option><option value="empty" ${archivePageStatus==="empty"?"selected":""}>فاضي</option></select>
+        <button onclick="exportArchive('all')" style="padding:10px 14px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:800;cursor:pointer">تحميل إكسيل</button>
+      </div>
+      <div id="archivePageList">${filtered.length ? filtered.map((r,idx)=>{
+        let photos = [r.photo1,r.photo2,r.photo3].filter(Boolean);
+        return `<div style="border:1px solid #eee;border-radius:12px;padding:12px;margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${miskEscape(r.customer_name||"عميل")}</b><span class="status-badge">${miskEscape(r.status||"جديد")}</span></div>
+          <p style="margin:8px 0 0;font-size:13px">الأوردر: <b>${miskEscape(r.order||"")}</b> | الأرضي: ${miskEscape(r.landline||"")} | الموبايل: ${miskEscape(r.mobile||"")} | الفني: <b>${miskEscape(getJobTech(r))}</b></p>
+          <p style="margin:4px 0;font-size:13px">السيريال: <b>${miskEscape(r.serial||"لسه")}</b> | الجهاز: ${miskEscape(r.device||"")} | Up/Down: ${miskEscape(r.up_down||"-")} | المستلم: ${miskEscape(r.recipient||"-")} | تاريخ الأرشيف: ${miskEscape(r.archive_date||"")}</p>
+          ${r.comment ? `<p style="margin:4px 0;font-size:13px;background:#f8f9fa;padding:8px;border-radius:8px">الكومنت: ${miskEscape(r.comment)}</p>` : ""}
+          ${photos.length ? `<div style="display:flex;gap:6px;margin-top:8px">${photos.map(p=>`<img src="${p}" onclick="window.open('${p}','_blank')" style="width:80px;height:80px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid #ddd">`).join("")}</div>` : ""}
+          <button onclick="shareArchiveTicketFromPage(${idx})" style="margin-top:8px;background:#25D366;color:#fff;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700">شير التيكت بالصور</button>
+        </div>`;
+      }).join('') : '<p style="text-align:center;color:#999">مفيش شغل في اليوم ده / بالفلتر ده</p>'}</div>
+    </div>`;
+    boxes.forEach(box=>{ box.innerHTML = html; box.classList.remove("hidden"); box.removeAttribute("hidden"); box.style.display = "block"; });
+    let ds = document.getElementById("archivePageDateSel");
+    if(ds) ds.onchange = ()=>{ archivePageDate = ds.value; draw(); };
+    let ss = document.getElementById("archivePageStatusSel");
+    if(ss) ss.onchange = ()=>{ archivePageStatus = ss.value; draw(); };
+    let si = document.getElementById("archivePageSearchInput");
+    if(si) si.oninput = ()=>{ archivePageSearch = si.value; draw(); };
+  };
+  draw();
+}
+async function shareArchiveTicketFromPage(idx){
+  let rows = window._archivePageRows || [];
+  let r = rows[idx]; if(!r) return;
+  let txt = `تيكت - ${r.customer_name||""}\nالأوردر: ${r.order||""}\nالأرضي: ${r.landline||""}\nالموبايل: ${r.mobile||""}\nالفني: ${getJobTech(r)}\nالسيريال: ${r.serial||"لسه"}\nالحالة: ${r.status||"جديد"}\nالكومنت: ${r.comment||""}\nالتاريخ: ${r.archive_date||""}\n\nالصور:\n${[r.photo1,r.photo2,r.photo3].filter(Boolean).join("\n")}`;
+  let photos = [r.photo1,r.photo2,r.photo3].filter(Boolean);
+  try{
+    if(navigator.share && photos.length){
+      let files = [];
+      for(let u of photos){
+        try{ let res = await fetch(u); let blob = await res.blob(); files.push(new File([blob], "photo.jpg", {type: blob.type||"image/jpeg"})); }catch(e){}
+      }
+      if(files.length && navigator.canShare && navigator.canShare({files})){ await navigator.share({title: "تيكت "+r.order, text: txt, files}); return; }
+    }
+    if(navigator.share){ await navigator.share({title: "تيكت "+r.order, text: txt}); return; }
+  }catch(e){}
+  try{ await navigator.clipboard.writeText(txt); alert("اتنسخ التيكت بالصور - الصقه في الواتساب"); }
+  catch(e){ prompt("انسخ التيكت:", txt); }
 }
 /* ===== حفظ آخر صفحة: dashboard.js هو المسؤول، هنا بنسمع الكليك بس ===== */
 document.addEventListener("click", (e)=>{
