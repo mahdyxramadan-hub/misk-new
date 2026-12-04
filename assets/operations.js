@@ -742,7 +742,13 @@ async function archiveJobs(date, onlyDelivered){
   await loadArchive();
 }
 function archiveOldJobs(){ let date = document.getElementById("manualArchiveDate")?.value?.trim() || todayStr(); return archiveJobs(date, false); }
-function archiveTodayJobs(){ return archiveJobs(todayStr(), true); }
+  function archiveTodayJobs(){
+  let date = document.getElementById("archiveDate")?.value?.trim()
+    || (typeof archivePageDate !== "undefined" && archivePageDate && archivePageDate !== "__all" ? archivePageDate : "")
+    || document.getElementById("manualArchiveDate")?.value?.trim()
+    || todayStr();
+  return archiveJobs(date, true);
+}
 function getArchiveRows(date){
   if(!date && typeof archivePageDate!=="undefined" && archivePageDate && archivePageDate!=="__all") date = archivePageDate;
   date = date || document.getElementById("archiveDate")?.value || todayStr();
@@ -759,7 +765,7 @@ function renderArchive(){
   let dates = [...new Set(all.map(a => a.archive_date || fmtDate(a.created_at)).filter(Boolean))].sort().reverse();
   let cur = sel.value;
   sel.innerHTML = `<option value="">كل الأيام</option>` + dates.map(d => `<option value="${d}" ${d===cur?"selected":""}>${d}</option>`).join("");
-  let date = cur || todayStr();
+    let date = cur || dates[0] || todayStr();
   let rows = getArchiveRows(date);
   let done = rows.filter(r => r.status === "تم التسليم").length;
   let updated = rows.filter(r => r.comment && r.comment.trim() !== "" && r.status !== "تم التسليم").length;
