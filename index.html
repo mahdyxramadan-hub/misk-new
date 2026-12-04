@@ -4,8 +4,15 @@
   html[data-auth="app"] #appPage { display: block !important; }
   html[data-auth="app"] #loginPage { display: none !important; }
   html[data-auth="login"] #appPage { display: none !important; }
-  #details{ position:fixed !important; inset:0 !important; width:100% !important; height:100% !important; max-height:100vh !important; overflow-y:auto !important; z-index:9999 !important; background:#f2f4f7 !important; padding-bottom:40px !important; }
-  #details.hidden{ display:none !important; position:fixed !important; }
+  /* ===== صفحة التفاصيل لوحدها - مفيش صفحتين جنب بعض ===== */
+  #details{ position:fixed !important; inset:0 !important; left:0 !important; right:0 !important; top:0 !important; bottom:0 !important; width:100% !important; max-width:100% !important; height:100% !important; height:100dvh !important; max-height:100dvh !important; overflow-y:auto !important; overflow-x:hidden !important; z-index:9999 !important; background:#0b1220 !important; padding-bottom:40px !important; transform:none !important; }
+  #details.hidden{ display:none !important; }
+  #details[style*="display: none"], #details[style*="display:none"]{ display:none !important; }
+  /* لما التفاصيل تتفتح: اخفي صفحة الأوردرات خالص + امنع السحب الجانبي */
+  body.details-open{ overflow:hidden !important; overscroll-behavior:none !important; }
+  body.details-open #appPage{ display:none !important; visibility:hidden !important; }
+  body.details-open #details{ display:block !important; }
+  body.details-open{ touch-action:pan-y !important; }
   #dSerial{ font-size:18px !important; font-weight:bold !important; text-align:center !important; direction:ltr !important; }
   #barcodeModal{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.94); z-index:20000; align-items:center; justify-content:center; padding:12px; }
   #barcodeModal.open{ display:flex !important; }
@@ -162,21 +169,69 @@
 <div id="azkarModal"><div class="box" style="text-align:right;max-height:88vh;overflow-y:auto"><h3 style="margin:0 0 10px">📖 الأذكار وحصن المسلم</h3><div id="azkarFull" style="line-height:2;font-size:15px"></div><button onclick="closeAzkar()" style="background:#333;color:#fff">✖️ اقفل</button></div></div>
 <div id="passModal"><div class="box"><h3 style="margin:0 0 8px">🔐 تريد تغيير الباسورد؟</h3><p style="font-size:14px;line-height:1.7">لو حابب تغير الباسورد بتاعك، اكتب الجديد هنا. لو مش حابب دوس تخطي.</p><input id="newPassInput" type="password" placeholder="الباسورد الجديد"><button onclick="doChangePass()" style="background:#00a651;color:#fff">✅ تغيير الباسورد</button><button onclick="closePassModal()" style="background:#333;color:#fff">⏭️ تخطي - مش عايز أغير</button></div></div>
 
-<!-- سكانر باركود داخلي بالمكتبة الموجودة ZXing -->
 <div id="barcodeModal"><div style="width:100%;max-width:460px;text-align:center"><h3 style="color:#fff;margin:0 0 6px">📷 امسح الباركود</h3><p style="color:#ccc;font-size:13px;margin:0 0 12px">وجه الكاميرا للباركود، السيريال هيتكتب لوحده</p><div class="scan-frame"><video id="barcodeVideo" playsinline muted autoplay></video></div><p id="barcodeMsg" style="color:#22c55e;font-weight:bold;min-height:22px;margin:10px 0"></p><div style="display:flex;gap:8px;margin-bottom:10px"><button onclick="switchBarcodeCamera()" style="flex:1;background:#fff;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔄 بدل الكاميرا</button><button onclick="toggleBarcodeTorch()" style="flex:1;background:#ffcc00;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔦 فلاش</button></div><input id="barcodeManual" placeholder="اكتب السيريال يدوي لو الكاميرا مش لاقطة" style="width:100%;padding:12px;border-radius:12px;border:0;text-align:center;direction:ltr;font-weight:bold;box-sizing:border-box"><button onclick="useManualBarcode()" style="background:#22c55e;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px;font-weight:bold">✅ استخدم السيريال ده</button><button onclick="closeBarcodeScanner()" style="background:#333;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px">✖️ اقفل من غير سكان</button></div></div>
 
 <script>
   (function(){ if(window.__miskWasLogged){ document.documentElement.setAttribute('data-auth','app'); try{ document.body.setAttribute('data-auth','app'); }catch(e){} } })();
 </script><script src="assets/vendor/supabase.js"></script><script src="assets/vendor/zxing.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script>
 <script>
-/* ===== سكانر باركود داخلي - ZXing الموجودة - مفيش تطبيق خارجي ===== */
+/* ===== صفحة واحدة بس: التفاصيل لوحدها، والأوردرات مخفية ===== */
+(function(){
+  var details = document.getElementById('details');
+  if(!details) return;
+  var _scrollY = 0;
+  function isDetailsOpen(){
+    if(details.classList.contains('hidden')) return false;
+    var st = details.getAttribute('style')||'';
+    if(/display\s*:\s*none/i.test(st)) return false;
+    var cs = window.getComputedStyle(details);
+    if(cs.display === 'none') return false;
+    // التفاصيل بتتفتح لما يكون فيها اسم عميل
+    var cust = document.getElementById('dCustomer');
+    if(cust && cust.innerText && cust.innerText.trim() !== '') return true;
+    // أو لو واخدة مساحة في الشاشة
+    if(details.offsetHeight > 100 && details.getBoundingClientRect().top < 200) return true;
+    return false;
+  }
+  function sync(){
+    var open = isDetailsOpen();
+    if(open){
+      if(!document.body.classList.contains('details-open')){
+        _scrollY = window.scrollY || 0;
+        document.body.classList.add('details-open');
+        details.scrollTop = 0;
+        window.scrollTo(0,0);
+      }
+    } else {
+      if(document.body.classList.contains('details-open')){
+        document.body.classList.remove('details-open');
+        // ارجع لنفس مكانك في الأوردرات
+        setTimeout(function(){ window.scrollTo(0, _scrollY); }, 30);
+      }
+    }
+  }
+  // راقب أي تغيير في التفاصيل
+  var obs = new MutationObserver(sync);
+  obs.observe(details, { attributes:true, attributeFilter:['class','style'], childList:true, subtree:true });
+  // راقب الضغط على أي أوردر / زرار رجوع
+  document.addEventListener('click', function(){
+    setTimeout(sync, 50);
+    setTimeout(sync, 300);
+    setTimeout(sync, 800);
+  }, true);
+  // زرار رجوع الموبايل: يقفل التفاصيل بدل ما يخرج من الموقع
+  window.addEventListener('popstate', function(){ setTimeout(sync, 50); });
+  setInterval(sync, 1000);
+  // أول تحميل: لو التفاصيل مقفولة اتأكد إنها مخفية
+  setTimeout(sync, 500);
+})();
+/* ===== سكانر باركود داخلي - ZXing ===== */
 var _barcodeReader = null;
 var _barcodeDevices = [];
 var _barcodeDeviceIndex = 0;
 var _barcodeTorchOn = false;
 var _barcodeStream = null;
 var _barcodeDone = false;
-
 function _getZXingReaderClass(){
   var ZX = window.ZXing || window.ZXingBrowser || null;
   if(ZX && ZX.BrowserMultiFormatReader) return ZX.BrowserMultiFormatReader;
@@ -195,11 +250,8 @@ window.openBarcodeScanner = function(id){
   var video = document.getElementById('barcodeVideo');
   var ReaderClass = _getZXingReaderClass();
   if(ReaderClass){
-    try{
-      if(_barcodeReader && _barcodeReader.reset) _barcodeReader.reset();
-    }catch(e){}
+    try{ if(_barcodeReader && _barcodeReader.reset) _barcodeReader.reset(); }catch(e){}
     _barcodeReader = new ReaderClass();
-    // هات كل الكاميرات عشان زرار بدل الكاميرا يشتغل
     var startWithDevice = function(deviceId){
       _barcodeReader.decodeFromVideoDevice(deviceId, video, function(result, err){
         if(_barcodeDone) return;
@@ -220,12 +272,9 @@ window.openBarcodeScanner = function(id){
         var devId = _barcodeDevices.length ? _barcodeDevices[_barcodeDeviceIndex].deviceId : null;
         startWithDevice(devId);
       }).catch(function(){ startWithDevice(null); });
-    } else {
-      startWithDevice(null);
-    }
+    } else { startWithDevice(null); }
     return;
   }
-  // بديل أخير لو ZXing مش موجود: BarcodeDetector بتاع كروم
   if('BarcodeDetector' in window){
     navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' }, audio:false }).then(function(stream){
       _barcodeStream = stream; video.srcObject = stream; video.play();
@@ -297,7 +346,6 @@ function closeBarcodeScanner(){
   var man = document.getElementById('barcodeManual'); if(man) man.value='';
   var msg = document.getElementById('barcodeMsg'); if(msg) msg.textContent='';
 }
-/* إصلاح أرشفة اليوم: تاخد التاريخ المختار */
 var _origArchiveToday = window.archiveTodayJobs;
 window.archiveTodayJobs = function(){
   var d = (document.getElementById('archiveDate') && document.getElementById('archiveDate').value) ||
