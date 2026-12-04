@@ -180,10 +180,12 @@ function afterLogin(){
   if(sdb) sdb.style.display = isSuper ? "block" : "none";
   if(isAdmin){loadTechNames();loadTechCount();}
   loadJobs(); loadWarehouse(); loadArchive();
-  window.MiskDashboard?.show();
- let pm = document.getElementById("passModal");
+  // متفتحش Overview بالعافية - افتح الصفحة اللي كنت فيها
+let savedPage = localStorage.getItem("misk_last_page") || localStorage.getItem("misk_active_tab") || "overview";
+window.MiskDashboard?.show(savedPage);
+let pm = document.getElementById("passModal");
 if(pm && !localStorage.getItem("misk_pass_changed_"+userObj.username) && !window.__isAutoLogin) pm.style.display="flex";
-  restoreLastPage();
+
 }
 /* ===== الدخول التلقائي الصح: بعد ما الـ DOM يجهز بس - مش فوراً ===== */
 function tryAutoLogin(){
