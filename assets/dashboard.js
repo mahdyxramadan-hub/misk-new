@@ -131,6 +131,7 @@
     try{ localStorage.setItem("misk_last_page", id); }catch(e){}
   }
   function route(id){
+        if(id === 'inventory') id = 'warehouse';
     id = VALID_PAGES.includes(id) ? id : 'overview';
     savePage(id);
     if(!preview && ['team','create'].includes(id) && !userObj?.isAdmin){toast('هذا القسم متاح للمسؤول فقط');return;}
