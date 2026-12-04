@@ -151,11 +151,11 @@ function restoreLastPage(){
 function afterLogin(){
   if(!userObj) return;
   _autoLoginDone = true;
-  let lp = document.getElementById("loginPage");
-  if(lp) lp.classList.add("hidden");
+   // الحل النهائي: متحكمش في الظهور بالـ hidden - الـ data-auth هو اللي بيتحكم من الـ head
+  document.documentElement.setAttribute('data-auth','app');
+  document.body.setAttribute('data-auth','app');
   let ap = document.getElementById("appPage");
   if(ap){
-    ap.classList.remove("hidden");
     ap.classList.remove("dashboard-enter");
     void ap.offsetWidth;
     ap.classList.add("dashboard-enter");
@@ -181,8 +181,8 @@ function afterLogin(){
   if(isAdmin){loadTechNames();loadTechCount();}
   loadJobs(); loadWarehouse(); loadArchive();
   window.MiskDashboard?.show();
-  let pm = document.getElementById("passModal");
-  if(pm && !localStorage.getItem("misk_pass_changed_"+userObj.username)) pm.style.display="flex";
+ let pm = document.getElementById("passModal");
+if(pm && !localStorage.getItem("misk_pass_changed_"+userObj.username) && !window.__isAutoLogin) pm.style.display="flex";
   restoreLastPage();
 }
 /* ===== الدخول التلقائي الصح: بعد ما الـ DOM يجهز بس - مش فوراً ===== */
@@ -192,8 +192,9 @@ function tryAutoLogin(){
   if(!saved) return false;
   try{
     userObj = JSON.parse(saved);
-    saveLogin(userObj);
-    afterLogin();
+  saveLogin(userObj);
+       window.__isAutoLogin = true;
+   afterLogin();
     return true;
   }catch(e){ clearSavedLogin(); return false; }
 }
@@ -208,6 +209,8 @@ function initAutoLogin(){
 initAutoLogin();
 function logout(){
   clearSavedLogin();
+  document.documentElement.setAttribute('data-auth','login');
+  try{ document.body.setAttribute('data-auth','login'); }catch(e){}
   _autoLoginDone = true;
   userObj = null;
   try{ Object.keys(localStorage).forEach(k=>{ if(k.startsWith("misk_")) localStorage.removeItem(k); }); }catch(e){}
