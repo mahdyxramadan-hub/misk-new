@@ -1,4 +1,4 @@
-/* operations.js - معالج صح: الدخول بيفضل ثابت بعد الريفريش */
+/* operations.js - الجزء الأول */
 const SUPABASE_URL = "https://wpbjdxjozibqcoyrmxlc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_EpBDoKSZQ6OMZA3wHKd8vg_9_ocCNnm";
 const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -8,11 +8,9 @@ const ARCHIVE_TABLE = "jobs_archive";
 const WAREHOUSE_TABLE = "warehouse";
 let userObj=null, allJobs=[], allWarehouse=[], archivedJobs=[], searchQ="", activeFilter="all", currentDetailId=null, currentPhotoSlot=null, currentStatusJobId=null, currentStatusCustomer="", photoRot=0, activeTab="all", visibleCount=10, currentUpDownJobId=null, currentRecipientJobId=null, recipientMap={}, upDownMap={};
 let cachedTechNames=[];
-let silentSec = 30;
 let jobsRequest=null, warehouseRequest=null;
-let _autoLoginDone=false, _restoreTries=0;
+let _autoLoginDone=false;
 const miskEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let autoOn = true;
 function norm(s){return String(s||"").trim().toLowerCase().replace(/[\u064B-\u0652]/g,"").replace(/أ|إ|آ/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ")}
 function normTechKey(name){ return norm(name).replace(/[^a-z0-9\u0600-\u06FF]/g,"") }
 function cleanSerial(s){ return String(s||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"") }
@@ -45,12 +43,11 @@ function getRoleFromDb(t){
   if(n.includes("admin")||n.includes("ادمن")) return "admin";
   return "tech";
 }
-/* ===== حفظ الدخول - 3 أماكن ===== */
+/* ===== حفظ الدخول ===== */
 function saveLogin(u){
   try{ localStorage.setItem('misk_user', JSON.stringify(u)); }catch(e){}
   try{ sessionStorage.setItem('misk_user', JSON.stringify(u)); }catch(e){}
   try{ document.cookie = "misk_user="+encodeURIComponent(JSON.stringify(u))+"; path=/; max-age=2592000"; }catch(e){}
-  try{ localStorage.removeItem('misk_pass'); }catch(e){}
 }
 function readSavedLogin(){
   try{ let v=localStorage.getItem('misk_user'); if(v) return v; }catch(e){}
@@ -64,10 +61,6 @@ function clearSavedLogin(){
   try{ document.cookie="misk_user=; path=/; max-age=0"; }catch(e){}
 }
 function saveLastPage(p){ try{ localStorage.setItem("misk_last_page", p); }catch(e){} try{ sessionStorage.setItem("misk_last_page", p); }catch(e){} }
-function readLastPage(){
-  try{ let v=localStorage.getItem("misk_last_page"); if(v) return v; }catch(e){}
-  try{ return sessionStorage.getItem("misk_last_page")||""; }catch(e){ return ""; }
-}
 async function getAllJobs(){
   let all = [];
   let from = 0;
@@ -124,25 +117,20 @@ async function login(e){
     userObj = {id: found.id, username: found.username, name: display, role: role, isAdmin: isAdmin, isSuper: role==="super_admin"};
     saveLogin(userObj);
     _autoLoginDone = true;
-    afterLogin();
+    afterLogin(userObj);
   }catch(err){
     if(msgEl) msgEl.innerText = 'خطأ: ' + err.message;
   }
   return false;
 }
-
+function afterLogin(u){
+  if(window.__afterLoginDone) return;
+  if(u) userObj = u;
   if(!userObj) return;
+  window.__afterLoginDone = true;
   _autoLoginDone = true;
-   // الحل النهائي: متحكمش في الظهور بالـ hidden - الـ data-auth هو اللي بيتحكم من الـ head
   document.documentElement.setAttribute('data-auth','app');
   document.body.setAttribute('data-auth','app');
-  let ap = document.getElementById("appPage");
-  if(ap){
-    ap.classList.remove("dashboard-enter");
-    void ap.offsetWidth;
-    ap.classList.add("dashboard-enter");
-    setTimeout(function(){ap.classList.remove("dashboard-enter");},1800);
-  }
   let w = document.getElementById("welcome");
   let ti = document.getElementById("techInfo");
   let isAdmin = userObj.isAdmin;
@@ -162,23 +150,24 @@ async function login(e){
   if(sdb) sdb.style.display = isSuper ? "block" : "none";
   if(isAdmin){loadTechNames();loadTechCount();}
   loadJobs(); loadWarehouse(); loadArchive();
-  // متفتحش Overview بالعافية - افتح الصفحة اللي كنت فيها
-let savedPage = localStorage.getItem("misk_last_page") || localStorage.getItem("misk_active_tab") || "overview";
-window.MiskDashboard?.show(savedPage);
-let pm = document.getElementById("passModal");
-if(pm && !localStorage.getItem("misk_pass_changed_"+userObj.username) && !window.__isAutoLogin){
-  pm.classList.remove("hidden");
+  let savedPage = localStorage.getItem("misk_last_page") || localStorage.getItem("misk_active_tab") || "overview";
+  if(savedPage === "inventory") savedPage = "warehouse";
+  window.MiskDashboard?.show(savedPage);
+  let pm = document.getElementById("passModal");
+  if(pm && !localStorage.getItem("misk_pass_changed_"+userObj.username) && !window.__isAutoLogin){
+    pm.classList.remove("hidden");
+  }
 }
-/* ===== الدخول التلقائي الصح: بعد ما الـ DOM يجهز بس - مش فوراً ===== */
+/* ===== الدخول التلقائي: مرة واحدة بس ===== */
 function tryAutoLogin(){
   if(_autoLoginDone || userObj) return false;
   let saved = readSavedLogin();
   if(!saved) return false;
   try{
     userObj = JSON.parse(saved);
-  saveLogin(userObj);
-       window.__isAutoLogin = true;
-   afterLogin();
+    saveLogin(userObj);
+    window.__isAutoLogin = true;
+    afterLogin(userObj);
     return true;
   }catch(e){ clearSavedLogin(); return false; }
 }
@@ -188,16 +177,16 @@ function initAutoLogin(){
   } else {
     setTimeout(tryAutoLogin, 300);
   }
-  window.addEventListener("load", ()=>{ setTimeout(()=>{ if(!userObj) tryAutoLogin(); }, 300); });
 }
 initAutoLogin();
 function logout(){
   clearSavedLogin();
+  window.__afterLoginDone = false;
   document.documentElement.setAttribute('data-auth','login');
   try{ document.body.setAttribute('data-auth','login'); }catch(e){}
   _autoLoginDone = true;
   userObj = null;
-  try{ Object.keys(localStorage).forEach(k=>{ if(k.startsWith("misk_")) localStorage.removeItem(k); }); }catch(e){}
+  try{ Object.keys(localStorage).forEach(k=>{ if(k.startsWith("misk_") && k!=="misk_last_page") localStorage.removeItem(k); }); }catch(e){}
   try{ sessionStorage.clear(); }catch(e){}
   location.reload();
 }
@@ -207,7 +196,6 @@ async function doChangePass(){
   let {error} = await supabaseClient.from("technicians").update({password:np}).eq("id", userObj.id);
   if(error) return alert("خطأ: "+error.message);
   localStorage.setItem("misk_pass_changed_"+userObj.username,"1");
-  try{ localStorage.removeItem("misk_pass"); }catch(e){}
   closePassModal(); alert("تم تغيير الباسورد");
 }
 function closePassModal(){ document.getElementById("passModal").style.display="none" }
@@ -465,7 +453,6 @@ function clearTechFilter(){
   let b=document.getElementById("techFilterBanner"); if(b) b.remove();
   renderJobs();
 }
-/* ===== العلاج: renderJobs متكسرش لو العناصر لسه مش موجودة ===== */
 function renderJobs(){
   let list=document.getElementById("jobsList"); if(!list) return;
   let mine=myJobsBase();
@@ -495,7 +482,7 @@ function onSearch(){ searchQ=document.getElementById("searchInput").value; rende
 function filterByCircle(f){ activeFilter=f; visibleCount=10; renderJobs() }
 function showTab(tab, el){
   activeTab=tab;
-  saveLastPage(tab==="warehouse" ? "inventory" : tab);
+  saveLastPage(tab);
   document.querySelectorAll(".tabs div").forEach(d=>d.classList.remove("active"));
   if(el) el.classList.add("active");
   document.getElementById("jobsList")?.classList.toggle("hidden", tab==="warehouse");
@@ -598,6 +585,11 @@ async function saveSerial(id){
   let rec=j.recipient||recipientMap[id];
   if(!up) return alert("اختار Up / Down الأول");
   if(!rec) return alert("اختار المستلم الأول");
+  /* operations.js - الجزء التاني */
+let autoOn = true;
+let silentSec = 30;
+
+// تكملة saveSerial
   if(!j.photo1) return alert("صور وش الجهاز الأول - اجباري");
   if(!j.photo2) return alert("صور ضهر الجهاز الأول - اجباري");
   if(!j.photo3) return alert("صور الايصال والبطاقة الأول - اجباري");
@@ -993,7 +985,6 @@ function tickClock(){
   let a=document.getElementById("attendTime"); if(a) a.innerText=n.toLocaleTimeString("ar-EG");
 }
 setInterval(tickClock, 1000); tickClock();
-/* ===== العلاج: الـ load هنا للمتابع بس - مش بيعيد تعريف الدخول ===== */
 window.addEventListener("load", ()=>{
   let fp=getFollowerPhone();
   const fpEl=document.getElementById("followerPhone");
@@ -1241,45 +1232,12 @@ async function uploadWarehouseSheet(){
   loadWarehouse();
   renderInventoryPage();
 }
-function ensureWarehouseUI(){
-  if(!userObj) return;
-  document.querySelectorAll("button, div, a, li").forEach(el=>{
-    let txt = (el.innerText||"").trim();
-    if(txt === "المخزن" && !el.dataset.miskWarehouseBound){
-      el.dataset.miskWarehouseBound = "1";
-      el.addEventListener("click", ()=>{
-        saveLastPage("inventory");
-        setTimeout(()=>{
-          let box = document.getElementById("inventoryPage");
-          if(!box){
-            let main = document.getElementById("workspaceContent") || document.getElementById("appPage") || document.body;
-            box = document.createElement("div");
-            box.id = "inventoryPage";
-            main.appendChild(box);
-          }
-          box.style.display = "block";
-          renderInventoryPage(box);
-        }, 100);
-      });
-    }
-  });
-  let inventoryBox = document.getElementById("inventoryPage");
-  if(inventoryBox && inventoryBox.offsetParent !== null && !inventoryBox.innerHTML.trim()) renderInventoryPage(inventoryBox);
-  let whList = document.getElementById("warehouseList");
-  if(whList && whList.offsetParent !== null && !whList.innerHTML.trim()) renderInventoryPage(whList);
-}
-setInterval(ensureWarehouseUI, 1000);
-document.addEventListener("DOMContentLoaded", ()=>{ setTimeout(ensureWarehouseUI, 500); });
-/* ===== حفظ آخر صفحة - معالج من جواه ===== */
+/* ===== حفظ آخر صفحة: dashboard.js هو المسؤول، هنا بنسمع الكليك بس ===== */
 document.addEventListener("click", (e)=>{
   let t = e.target.closest("button, div, a, li");
   if(!t) return;
   let txt = (t.innerText||"").trim();
-  if(txt === "المخزن") saveLastPage("inventory");
+  if(txt === "المخزن") saveLastPage("warehouse");
   else if(txt === "نظرة عامة" || txt.includes("Overview")) saveLastPage("overview");
   else if(txt.includes("المهام") || txt.includes("الشغل")) saveLastPage("jobs");
 });
-setInterval(()=>{
-  let box = document.getElementById("inventoryPage");
-  if(box && box.offsetParent !== null) saveLastPage("inventory");
-}, 2000);
