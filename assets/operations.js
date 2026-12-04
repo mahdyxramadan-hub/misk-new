@@ -242,25 +242,38 @@ function renderWarehouseList(){
   if(box) renderInventoryPage(box);
   let inv=document.getElementById("inventoryPage");
   if(inv) renderInventoryPage(inv);
-
-  function unhide(){
+   window.__whWant = true;
+    function unhide(){
     [box, inv].forEach(function(el){
       if(!el) return;
-      el.classList.remove("hidden");
-      el.removeAttribute("hidden");
-      el.style.setProperty("display", "block", "important");
+      let cur = el;
+      while(cur && cur !== document.body){
+        cur.classList.remove("hidden");
+        cur.removeAttribute("hidden");
+        cur.style.setProperty("display", "block", "important");
+        cur = cur.parentElement;
+      }
     });
   }
   unhide();
 
-  // لو الداش بورد رجع خفاها تاني، رجّعها لو صفحة المخزن هي المفتوحة
+  if(!window.__whTabListener){
+    window.__whTabListener = true;
+    document.addEventListener("click", function(e){
+      var t = e.target.closest("button, a");
+      if(!t) return;
+      var txt = t.textContent || "";
+      if(txt.includes("المخزن")){ window.__whWant = true; setTimeout(renderWarehouseList, 100); }
+      else if(txt.includes("لوحة") || txt.includes("العملاء") || txt.includes("التقارير")){ window.__whWant = false; }
+    });
+  }
+
   if(!window.__whObserver){
     window.__whObserver = new MutationObserver(function(){
-      var active = document.querySelector(".page.active, .active-page");
-      var onWarehouse = !active || (active.contains(box) || active.contains(inv) || active.id === "inventoryPage" || active.id === "warehouseList");
-      if(onWarehouse) unhide();
+      if(window.__whWant) unhide();
     });
     window.__whObserver.observe(document.body, {attributes:true, subtree:true, attributeFilter:["style","class"]});
+  }
   }
 }
 function downloadWarehouseExcel(){
