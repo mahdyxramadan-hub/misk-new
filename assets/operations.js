@@ -1,4 +1,4 @@
-/* operations.js - معالج: الدخول بيفضل ثابت بعد الريفريش */
+/* operations.js - معالج صح: الدخول بيفضل ثابت بعد الريفريش */
 const SUPABASE_URL = "https://wpbjdxjozibqcoyrmxlc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_EpBDoKSZQ6OMZA3wHKd8vg_9_ocCNnm";
 const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -10,7 +10,7 @@ let userObj=null, allJobs=[], allWarehouse=[], archivedJobs=[], searchQ="", acti
 let cachedTechNames=[];
 let silentSec = 30;
 let jobsRequest=null, warehouseRequest=null;
-let _autoLoginDone=false, _restoredPage=false;
+let _autoLoginDone=false, _restoreTries=0;
 const miskEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let autoOn = true;
 function norm(s){return String(s||"").trim().toLowerCase().replace(/[\u064B-\u0652]/g,"").replace(/أ|إ|آ/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ")}
@@ -45,7 +45,7 @@ function getRoleFromDb(t){
   if(n.includes("admin")||n.includes("ادمن")) return "admin";
   return "tech";
 }
-/* ===== حفظ الدخول في 3 أماكن عشان ميتضيعش مع الريفريش ===== */
+/* ===== حفظ الدخول - 3 أماكن ===== */
 function saveLogin(u){
   try{ localStorage.setItem('misk_user', JSON.stringify(u)); }catch(e){}
   try{ sessionStorage.setItem('misk_user', JSON.stringify(u)); }catch(e){}
@@ -130,27 +130,23 @@ async function login(e){
   }
   return false;
 }
+/* ===== العلاج: رجّع آخر صفحة - بتحاول 5 مرات مش مرة واحدة ===== */
 function restoreLastPage(){
-  if(_restoredPage) return;
   let last = readLastPage();
   if(last !== "inventory") return;
-  _restoredPage = true;
-  // استنى الداشبورد يخلص رسم وبعدين افتح المخزن ومتخليش الداشبورد يرجعك لنظرة عامة
-  setTimeout(()=>{
-    let box = document.getElementById("inventoryPage");
-    if(!box){
-      let main = document.getElementById("workspaceContent") || document.getElementById("appPage") || document.body;
-      box = document.createElement("div");
-      box.id = "inventoryPage";
-      main.appendChild(box);
-    }
-    box.style.display = "block";
-    try{ renderInventoryPage(box); }catch(e){}
-  }, 800);
-  setTimeout(()=>{
-    let box = document.getElementById("inventoryPage");
-    if(box){ box.style.display = "block"; try{ renderInventoryPage(box); }catch(e){} }
-  }, 2000);
+  if(_restoreTries >= 5) return;
+  _restoreTries++;
+  let box = document.getElementById("inventoryPage");
+  if(!box){
+    let main = document.getElementById("workspaceContent") || document.getElementById("appPage") || document.body;
+    if(!main){ setTimeout(restoreLastPage, 500); return; }
+    box = document.createElement("div");
+    box.id = "inventoryPage";
+    main.appendChild(box);
+  }
+  box.style.display = "block";
+  try{ renderInventoryPage(box); }catch(e){}
+  setTimeout(restoreLastPage, 700);
 }
 function afterLogin(){
   if(!userObj) return;
@@ -189,7 +185,7 @@ function afterLogin(){
   if(pm && !localStorage.getItem("misk_pass_changed_"+userObj.username)) pm.style.display="flex";
   restoreLastPage();
 }
-/* ===== الدخول التلقائي: فوراً + عند التحميل + إعادة محاولة ===== */
+/* ===== الدخول التلقائي الصح: بعد ما الـ DOM يجهز بس - مش فوراً ===== */
 function tryAutoLogin(){
   if(_autoLoginDone || userObj) return false;
   let saved = readSavedLogin();
@@ -201,19 +197,19 @@ function tryAutoLogin(){
     return true;
   }catch(e){ clearSavedLogin(); return false; }
 }
-tryAutoLogin();
-document.addEventListener("DOMContentLoaded", ()=>{ tryAutoLogin(); setTimeout(tryAutoLogin, 500); });
-// لو صفحة الدخول لسه ظاهرة وانت داخل أصلاً، ادخل غصب - دي اللي كانت بتخليك تشوف صفحة الدخول
-setInterval(()=>{
-  if(!_autoLoginDone && !userObj) tryAutoLogin();
-  if(userObj && !_autoLoginDone){ tryAutoLogin(); }
-  if(userObj && document.getElementById("loginPage") && !document.getElementById("loginPage").classList.contains("hidden")){
-    document.getElementById("loginPage").classList.add("hidden");
-    document.getElementById("appPage")?.classList.remove("hidden");
+function initAutoLogin(){
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", ()=>{ setTimeout(tryAutoLogin, 300); });
+  } else {
+    setTimeout(tryAutoLogin, 300);
   }
-}, 500);
+  window.addEventListener("load", ()=>{ setTimeout(()=>{ if(!userObj) tryAutoLogin(); }, 300); });
+}
+initAutoLogin();
 function logout(){
   clearSavedLogin();
+  _autoLoginDone = true;
+  userObj = null;
   try{ Object.keys(localStorage).forEach(k=>{ if(k.startsWith("misk_")) localStorage.removeItem(k); }); }catch(e){}
   try{ sessionStorage.clear(); }catch(e){}
   location.reload();
@@ -482,6 +478,7 @@ function clearTechFilter(){
   let b=document.getElementById("techFilterBanner"); if(b) b.remove();
   renderJobs();
 }
+/* ===== العلاج: renderJobs متكسرش لو العناصر لسه مش موجودة ===== */
 function renderJobs(){
   let list=document.getElementById("jobsList"); if(!list) return;
   let mine=myJobsBase();
@@ -491,9 +488,9 @@ function renderJobs(){
   if(activeFilter==="pending") jobs=jobs.filter(j=>j.status!=="تم التسليم" && !["تأجيل","لم يتم الرد","رفض الزيارة"].includes(j.status));
   if(activeFilter==="problem") jobs=jobs.filter(j=>["تأجيل","لم يتم الرد","رفض الزيارة"].includes(j.status));
   if(searchQ) jobs=jobs.filter(j=> (j.customer_name+" "+j.serial+" "+j.order+" "+j.landline+" "+(j.code||"")).toLowerCase().includes(searchQ.toLowerCase()));
-  document.getElementById("cDone").innerText=mine.filter(j=>j.status==="تم التسليم").length;
-  document.getElementById("cPending").innerText=mine.filter(j=>j.status!=="تم التسليم" && !["تأجيل","لم يتم الرد","رفض الزيارة"].includes(j.status)).length;
-  document.getElementById("cProblem").innerText=mine.filter(j=>["تأجيل","لم يتم الرد","رفض الزيارة"].includes(j.status)).length;
+  let cDone=document.getElementById("cDone"); if(cDone) cDone.innerText=mine.filter(j=>j.status==="تم التسليم").length;
+  let cPending=document.getElementById("cPending"); if(cPending) cPending.innerText=mine.filter(j=>j.status!=="تم التسليم" && !["تأجيل","لم يتم الرد","رفض الزيارة"].includes(j.status)).length;
+  let cProblem=document.getElementById("cProblem"); if(cProblem) cProblem.innerText=mine.filter(j=>["تأجيل","لم يتم الرد","رفض الزيارة"].includes(j.status)).length;
   let show=jobs.slice(0, visibleCount);
   list.replaceChildren();
   for(const j of show){
@@ -505,7 +502,7 @@ function renderJobs(){
     card.append(meta);const badge=document.createElement('span');badge.className='badge';badge.textContent=j.status||'جديد';card.append(badge);list.append(card);
   }
   if(!show.length){const message=document.createElement('p');message.className='empty-state';message.textContent='لا توجد مهام مطابقة';list.append(message);}
-  document.getElementById("loadMoreWrap").innerHTML= jobs.length>visibleCount ? `<button class="btn" onclick="visibleCount+=20;renderJobs()">عرض المزيد (${jobs.length-visibleCount} باقي)</button>` : "";
+  let lm=document.getElementById("loadMoreWrap"); if(lm) lm.innerHTML= jobs.length>visibleCount ? `<button class="btn" onclick="visibleCount+=20;renderJobs()">عرض المزيد (${jobs.length-visibleCount} باقي)</button>` : "";
 }
 function onSearch(){ searchQ=document.getElementById("searchInput").value; renderJobs() }
 function filterByCircle(f){ activeFilter=f; visibleCount=10; renderJobs() }
@@ -514,9 +511,9 @@ function showTab(tab, el){
   saveLastPage(tab==="warehouse" ? "inventory" : tab);
   document.querySelectorAll(".tabs div").forEach(d=>d.classList.remove("active"));
   if(el) el.classList.add("active");
-  document.getElementById("jobsList").classList.toggle("hidden", tab==="warehouse");
-  document.getElementById("warehouseList").classList.toggle("hidden", tab!=="warehouse");
-  document.getElementById("archiveFilter").classList.toggle("hidden", tab!=="archive");
+  document.getElementById("jobsList")?.classList.toggle("hidden", tab==="warehouse");
+  document.getElementById("warehouseList")?.classList.toggle("hidden", tab!=="warehouse");
+  document.getElementById("archiveFilter")?.classList.toggle("hidden", tab!=="archive");
   if(tab==="all") activeFilter="all";
   if(tab==="pending") activeFilter="pending";
   if(tab==="problem") activeFilter="problem";
@@ -547,6 +544,7 @@ function openDetails(id){
 function closeDetails(){ document.getElementById("details").style.display="none" }
 function renderPhotos(j){
   let box=document.getElementById("dPhotos");
+  if(!box) return;
   let slots=["وش الجهاز","ضهر الجهاز","الايصال والبطاقة"];
   box.replaceChildren();
   slots.forEach((label,i)=>{
@@ -777,7 +775,7 @@ async function archiveJobs(date, onlyDelivered){
 function archiveOldJobs(){ let date = document.getElementById("manualArchiveDate")?.value?.trim() || todayStr(); return archiveJobs(date, false); }
 function archiveTodayJobs(){ return archiveJobs(todayStr(), true); }
 function getArchiveRows(date){
-  date = date || document.getElementById("archiveDate").value || todayStr();
+  date = date || document.getElementById("archiveDate")?.value || todayStr();
   let all = archivedJobs || [];
   if(!userObj?.isAdmin && userObj?.name){ all = all.filter(a=> normTechKey(getJobTech(a))===normTechKey(userObj.name)); }
   return all.filter(a => (a.archive_date || fmtDate(a.created_at)) === date);
@@ -795,14 +793,14 @@ function renderArchive(){
   let done = rows.filter(r => r.status === "تم التسليم").length;
   let updated = rows.filter(r => r.comment && r.comment.trim() !== "" && r.status !== "تم التسليم").length;
   let empty = rows.filter(r => !r.serial || r.serial === "لسه" || !r.status || r.status === "جديد").length;
-  if(document.getElementById("aDone")) document.getElementById("aDone").innerText = done;
-  if(document.getElementById("aUpdated")) document.getElementById("aUpdated").innerText = updated;
-  if(document.getElementById("aEmpty")) document.getElementById("aEmpty").innerText = empty;
-  if(document.getElementById("archiveSummary")) document.getElementById("archiveSummary").innerText = `اليوم ${date} - الاجمالي: ${rows.length} | تم: ${done} | ابديت: ${updated} | فاضي: ${empty}`;
-  if(document.getElementById("archiveSheetsList")) document.getElementById("archiveSheetsList").innerHTML = rows.length ? rows.map((r,idx) => `<div style="font-size:13px;padding:8px;border-bottom:1px solid #eee">${miskEscape(r.customer_name||"")} - ${miskEscape(r.order||"")} | ${miskEscape(r.status||"جديد")} | ${miskEscape(r.serial||"لسه")}<div style="display:flex;gap:6px;margin-top:6px">${[r.photo1,r.photo2,r.photo3].filter(Boolean).map(p=>`<img src="${p}" onclick="window.open('${p}','_blank')" style="width:70px;height:70px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid #ddd">`).join("")}</div><button onclick="shareArchiveTicket(${idx})" style="margin-top:6px;background:#25D366;color:#fff;border:0;padding:6px 12px;border-radius:8px;cursor:pointer">شير التيكت بالصور</button></div>`).join("") : `<p style="text-align:center;color:#999">مفيش شغل في اليوم ده</p>`;
+  let aDone=document.getElementById("aDone"); if(aDone) aDone.innerText = done;
+  let aUpdated=document.getElementById("aUpdated"); if(aUpdated) aUpdated.innerText = updated;
+  let aEmpty=document.getElementById("aEmpty"); if(aEmpty) aEmpty.innerText = empty;
+  let aSum=document.getElementById("archiveSummary"); if(aSum) aSum.innerText = `اليوم ${date} - الاجمالي: ${rows.length} | تم: ${done} | ابديت: ${updated} | فاضي: ${empty}`;
+  let aList=document.getElementById("archiveSheetsList"); if(aList) aList.innerHTML = rows.length ? rows.map((r,idx) => `<div style="font-size:13px;padding:8px;border-bottom:1px solid #eee">${miskEscape(r.customer_name||"")} - ${miskEscape(r.order||"")} | ${miskEscape(r.status||"جديد")} | ${miskEscape(r.serial||"لسه")}<div style="display:flex;gap:6px;margin-top:6px">${[r.photo1,r.photo2,r.photo3].filter(Boolean).map(p=>`<img src="${p}" onclick="window.open('${p}','_blank')" style="width:70px;height:70px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid #ddd">`).join("")}</div><button onclick="shareArchiveTicket(${idx})" style="margin-top:6px;background:#25D366;color:#fff;border:0;padding:6px 12px;border-radius:8px;cursor:pointer">شير التيكت بالصور</button></div>`).join("") : `<p style="text-align:center;color:#999">مفيش شغل في اليوم ده</p>`;
 }
 async function shareArchiveTicket(idx){
-  let date = document.getElementById("archiveDate").value || todayStr();
+  let date = document.getElementById("archiveDate")?.value || todayStr();
   let rows = getArchiveRows(date);
   let r = rows[idx]; if(!r) return;
   let txt = `تيكت - ${r.customer_name||""}\nالأوردر: ${r.order||""}\nالأرضي: ${r.landline||""}\nالموبايل: ${r.mobile||""}\nالفني: ${getJobTech(r)}\nالسيريال: ${r.serial||"لسه"}\nالحالة: ${r.status||"جديد"}\nالكومنت: ${r.comment||""}\nالتاريخ: ${r.archive_date||""}\n\nالصور:\n${[r.photo1,r.photo2,r.photo3].filter(Boolean).join("\n")}`;
@@ -821,7 +819,7 @@ async function shareArchiveTicket(idx){
   catch(e){ prompt("انسخ التيكت:", txt); }
 }
 function exportArchive(mode){
-  let date = document.getElementById("archiveDate").value || todayStr();
+  let date = document.getElementById("archiveDate")?.value || todayStr();
   let rows = getArchiveRows(date);
   if(!rows.length) return alert("مفيش أرشيف لليوم ده");
   if(!mode){
@@ -1008,9 +1006,8 @@ function tickClock(){
   let a=document.getElementById("attendTime"); if(a) a.innerText=n.toLocaleTimeString("ar-EG");
 }
 setInterval(tickClock, 1000); tickClock();
-// مهم: دي كانت بتخرب الدخول التلقائي - دلوقتي بتنده نفس دالة tryAutoLogin مش بتعيد تعريفها
+/* ===== العلاج: الـ load هنا للمتابع بس - مش بيعيد تعريف الدخول ===== */
 window.addEventListener("load", ()=>{
-  tryAutoLogin();
   let fp=getFollowerPhone();
   const fpEl=document.getElementById("followerPhone");
   const fpMsg=document.getElementById("followerMsg");
@@ -1286,7 +1283,7 @@ function ensureWarehouseUI(){
 }
 setInterval(ensureWarehouseUI, 1000);
 document.addEventListener("DOMContentLoaded", ()=>{ setTimeout(ensureWarehouseUI, 500); });
-/* ===== حفظ آخر صفحة من أي كليك - مش من المخزن بس ===== */
+/* ===== حفظ آخر صفحة - معالج من جواه ===== */
 document.addEventListener("click", (e)=>{
   let t = e.target.closest("button, div, a, li");
   if(!t) return;
