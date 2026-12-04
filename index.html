@@ -1,11 +1,9 @@
 <!doctype html><html lang="ar" dir="rtl" data-auth="login"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b13"><meta name="description" content="MISK IT — منصة إدارة العمليات والمهام والفنيين"><title>MISK IT | لوحة التحكم</title><link rel="icon" href="assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/legacy.css"><link rel="stylesheet" href="assets/dashboard.css"><link rel="stylesheet" href="assets/workspaces.css"><style>
-  /* ===== الحل النهائي: ولا صفحة تترسم قبل ما نعرف انت داخل ولا لا ===== */
   #loginPage, #appPage { display: none !important; }
   html[data-auth="login"] #loginPage { display: block !important; }
   html[data-auth="app"] #appPage { display: block !important; }
   html[data-auth="app"] #loginPage { display: none !important; }
   html[data-auth="login"] #appPage { display: none !important; }
-  /* ===== تعديل Manatee + التيكت فول سكرين ===== */
   #details{ position:fixed !important; inset:0 !important; width:100% !important; height:100% !important; max-height:100vh !important; overflow-y:auto !important; z-index:9999 !important; background:#f2f4f7 !important; padding-bottom:40px !important; }
   #details.hidden{ display:none !important; position:fixed !important; }
   #dSerial{ font-size:18px !important; font-weight:bold !important; text-align:center !important; direction:ltr !important; }
@@ -65,18 +63,7 @@
   <div style="padding:0 12px">
   <input type="text" name="prevent_autofill_username" style="display:none">
   <input type="password" name="prevent_autofill_password" style="display:none">
-  <input id="searchInput" 
-    type="search" 
-    inputmode="search"
-    autocomplete="new-password"
-    autocorrect="off" 
-    autocapitalize="off" 
-    spellcheck="false"
-    name="search_landline"
-    data-lpignore="true"
-    placeholder="بحث عن مهمة / رقم تسلسلي ..." 
-    oninput="onSearch()" 
-    style="background:#fff">
+  <input id="searchInput" type="search" inputmode="search" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" name="search_landline" data-lpignore="true" placeholder="بحث عن مهمة / رقم تسلسلي ..." oninput="onSearch()" style="background:#fff">
 </div>
   <div id="uploadingBanner" style="display:none;background:#ff7b00;color:#fff;padding:10px;border-radius:12px;font-size:14px;font-weight:bold;text-align:center;margin:0 12px 10px">⏳ جاري رفع الصورة...</div>
 <div style="background:#fff;margin:0 12px 12px;border-radius:12px;padding:10px;font-size:13px;line-height:1.7">صور الـ 3 صور الاول: وش الجهاز + ضهر الجهاز + الايصال والبطاقة. وبعدين سيريال + Up / Down + المستلم. لو العميل مش موجود، دوس <b>حالة الزيارة</b> واختار تأجيل / لم يتم الرد / رفض الزيارة + كومنت.</div>
@@ -185,7 +172,7 @@
   })();
 </script><script src="assets/vendor/supabase.js"></script><script src="assets/vendor/zxing.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script>
 <script>
-/* ===== PATCH FINAL - Manatee + Archive - بيغطي على أي كود قديم ===== */
+/* ===== PATCH FINAL V2 - Manatee LAUNCHER - بيغطي على أي كود قديم ===== */
 window.openManatee = function(id){
   var serialEl = document.getElementById('dSerial');
   var serial = serialEl ? (serialEl.value||'').trim() : '';
@@ -196,15 +183,19 @@ window.openManatee = function(id){
       document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
     }catch(e){}
   }
-  // افتح تطبيق Manatee Works نفسه - الباكيدج الصح من جوجل بلاي
-  window.location.href = 'intent://scan#Intent;package=com.manateeworks.barcodescanners;S.browser_fallback_url=https://play.google.com/store/apps/details?id=com.manateeworks.barcodescanners;end';
+  // افتح التطبيق نفسه - LAUNCHER مش scan
+  var intentUrl = 'intent://#Intent;package=com.manateeworks.barcodescanners;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end';
+  var a = document.createElement('a');
+  a.href = intentUrl;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ try{a.remove();}catch(e){} }, 1000);
 };
-// خلي خانة السيريال تقبل اللصق دايما
 document.addEventListener('click', function(){
   var s=document.getElementById('dSerial');
   if(s){ s.removeAttribute('readonly'); s.removeAttribute('disabled'); }
 });
-// إصلاح أرشفة اليوم: تاخد التاريخ المختار مش النهاردة بس
 var _origArchiveToday = window.archiveTodayJobs;
 window.archiveTodayJobs = function(){
   var d = (document.getElementById('archiveDate') && document.getElementById('archiveDate').value) ||
