@@ -7,26 +7,25 @@
   #details{ position:fixed !important; inset:0 !important; width:100% !important; height:100% !important; max-height:100vh !important; overflow-y:auto !important; z-index:9999 !important; background:#f2f4f7 !important; padding-bottom:40px !important; }
   #details.hidden{ display:none !important; position:fixed !important; }
   #dSerial{ font-size:18px !important; font-weight:bold !important; text-align:center !important; direction:ltr !important; }
+  #barcodeModal{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.94); z-index:20000; align-items:center; justify-content:center; padding:12px; }
+  #barcodeModal.open{ display:flex !important; }
+  #barcodeVideo{ width:100%; max-width:440px; border-radius:16px; background:#000; aspect-ratio:4/3; object-fit:cover; }
+  .scan-frame{ position:relative; max-width:440px; width:100%; margin:0 auto; }
+  .scan-frame::after{ content:''; position:absolute; left:8%; right:8%; top:50%; height:3px; background:#ff3b30; box-shadow:0 0 14px #ff3b30; border-radius:99px; }
+  .scan-frame::before{ content:''; position:absolute; inset:12% 8%; border:2px solid rgba(255,255,255,.7); border-radius:16px; pointer-events:none; }
 </style><script>
   (function(){
     var saved = null;
     try{ saved = localStorage.getItem('misk_user') || sessionStorage.getItem('misk_user'); }catch(e){}
     if(!saved){
-      try{
-        var m = document.cookie.match(/(?:^|; )misk_user=([^;]*)/);
-        if(m) saved = decodeURIComponent(m[1]);
-      }catch(e){}
+      try{ var m = document.cookie.match(/(?:^|; )misk_user=([^;]*)/); if(m) saved = decodeURIComponent(m[1]); }catch(e){}
     }
     var isLogged = false;
-    if(saved){
-      try{ var u = JSON.parse(saved); if(u && (u.username || u.name)) isLogged = true; }catch(e){}
-    }
+    if(saved){ try{ var u = JSON.parse(saved); if(u && (u.username || u.name)) isLogged = true; }catch(e){} }
     document.documentElement.setAttribute('data-auth', isLogged ? 'app' : 'login');
     window.__miskWasLogged = isLogged;
     window.__isAutoLogin = isLogged;
-    document.addEventListener('DOMContentLoaded', function(){
-      try{ document.body.setAttribute('data-auth', document.documentElement.getAttribute('data-auth')); }catch(e){}
-    });
+    document.addEventListener('DOMContentLoaded', function(){ try{ document.body.setAttribute('data-auth', document.documentElement.getAttribute('data-auth')); }catch(e){} });
   })();
 </script></head><body data-auth="login"><section id="loginPage" class="login-scene"><div class="login-card glass"><a class="brand" href="index.html"><img src="assets/logo.svg" alt=""><span>MISK IT<small>INFORMATION TECHNOLOGY</small></span></a><span class="eyebrow">YOUR WORKSPACE, CONNECTED</span><h1>مرحبًا بعودتك</h1><p>سجّل دخولك لإدارة عملياتك من مكان واحد</p><form onsubmit="event.preventDefault();login(event)"><label for="user">اسم المستخدم</label><input id="user" autocomplete="username" required placeholder="اسم المستخدم أو رقم الهاتف"><label for="pass">كلمة المرور</label><input id="pass" type="password" autocomplete="current-password" required placeholder="أدخل كلمة المرور"><button class="primary" type="submit">تسجيل الدخول <span>←</span></button><p id="loginMsg" role="alert"></p></form><a class="preview-link" href="preview.html">استكشف معاينة التصميم ←</a><footer>منصة MISK IT لإدارة العمليات</footer></div></section><div id="appPage">
 <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
@@ -60,12 +59,12 @@
 <p id="archiveSummary" style="font-size:13px;color:#666;text-align:center"></p>
 <button onclick="exportArchive()" style="background:#00a651;color:#fff;width:100%;padding:13px;border-radius:50px;border:0">⬇️ تحميل اليوم المختار اكسيل</button>
 </div>
-  <div style="padding:0 12px">
-  <input type="text" name="prevent_autofill_username" style="display:none">
-  <input type="password" name="prevent_autofill_password" style="display:none">
-  <input id="searchInput" type="search" inputmode="search" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" name="search_landline" data-lpignore="true" placeholder="بحث عن مهمة / رقم تسلسلي ..." oninput="onSearch()" style="background:#fff">
+<div style="padding:0 12px">
+<input type="text" name="prevent_autofill_username" style="display:none">
+<input type="password" name="prevent_autofill_password" style="display:none">
+<input id="searchInput" type="search" inputmode="search" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" name="search_landline" data-lpignore="true" placeholder="بحث عن مهمة / رقم تسلسلي ..." oninput="onSearch()" style="background:#fff">
 </div>
-  <div id="uploadingBanner" style="display:none;background:#ff7b00;color:#fff;padding:10px;border-radius:12px;font-size:14px;font-weight:bold;text-align:center;margin:0 12px 10px">⏳ جاري رفع الصورة...</div>
+<div id="uploadingBanner" style="display:none;background:#ff7b00;color:#fff;padding:10px;border-radius:12px;font-size:14px;font-weight:bold;text-align:center;margin:0 12px 10px">⏳ جاري رفع الصورة...</div>
 <div style="background:#fff;margin:0 12px 12px;border-radius:12px;padding:10px;font-size:13px;line-height:1.7">صور الـ 3 صور الاول: وش الجهاز + ضهر الجهاز + الايصال والبطاقة. وبعدين سيريال + Up / Down + المستلم. لو العميل مش موجود، دوس <b>حالة الزيارة</b> واختار تأجيل / لم يتم الرد / رفض الزيارة + كومنت.</div>
 <div id="jobsList"></div>
 <div id="warehouseList" class="hidden"></div>
@@ -94,15 +93,15 @@
 </div>
 </div>
 <div class="admin-box open"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">➕ اضافة شغل <span>▼</span></div><div class="admin-box-body"><input id="a_customer" placeholder="اسم العميل" autocomplete="off"><input id="a_landline" placeholder="رقم التليفون الأرضي" inputmode="numeric" autocomplete="off"><input id="a_mobile" placeholder="رقم الموبايل" inputmode="numeric" autocomplete="off"><input id="a_code" placeholder="كود كام" autocomplete="off"><input id="a_address" placeholder="العنوان" autocomplete="off"><input id="a_order" placeholder="رقم الأوردر - Tel" autocomplete="off"><select id="a_device"><option value="">اختر الجهاز - ONU أو ONT</option><option value="ONU">ONU</option><option value="ONT">ONT</option></select><select id="a_tech"><option value="">اختر اسم الفني</option></select><button class="btn" onclick="addJob()">اضافة</button><button class="btn" onclick="openAddTodayJobs()" style="margin-top:8px">➕ إضافة مهام اليوم</button><button class="btn2" onclick="archiveTodayJobs()" style="margin-top:8px">📦 أرشفة اليوم</button><button class="btn" onclick="transferOneSerial()" style="margin-top:8px">🔀 نقل سيريال واحد</button></div></div>
-  <div class="admin-box">
-  <div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">📦 المخزن <span>▼</span></div>
-  <div class="admin-box-body">
-    <div class="admin-box">
-      <div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">➕ إضافة سيريال <span>▼</span></div>
-      <div class="admin-box-body">
-        <input type="file" id="warehouseInput" accept=".xlsx,.xls,.csv">
-         <button class="orangeBtn" onclick="uploadWarehouseSheet()" style="width:100%;padding:13px;border-radius:50px;border:0">📦 رفع شيت المخزن - بيحدث العهدة من خانة الفني</button>
-        <hr>
+<div class="admin-box">
+<div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">📦 المخزن <span>▼</span></div>
+<div class="admin-box-body">
+<div class="admin-box">
+<div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">➕ إضافة سيريال <span>▼</span></div>
+<div class="admin-box-body">
+<input type="file" id="warehouseInput" accept=".xlsx,.xls,.csv">
+<button class="orangeBtn" onclick="uploadWarehouseSheet()" style="width:100%;padding:13px;border-radius:50px;border:0">📦 رفع شيت المخزن - بيحدث العهدة من خانة الفني</button>
+<hr>
 <p style="font-weight:900;margin:0">🔄 إدارة عهدة فني</p>
 <input id="custodyFromTech" placeholder="من فني - مثال: عز الدين" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
 <input id="custodyToTech" placeholder="إلى فني - مثال: الاباصيري - سيبه فاضي لو هتمسح" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
@@ -111,34 +110,34 @@
 <button onclick="clearTechCustody()" style="flex:1;padding:12px;border-radius:50px;border:0;background:#dc3545;color:#fff;font-weight:800">🗑️ مسح عهدة فني</button>
 </div>
 <p id="custodyMsg" style="font-size:13px"></p>
-        <p id="warehouseUploadMsg" style="font-size:13px"></p>
-        <p style="font-size:12px;color:#666">الأعمدة: A:sn - B:date - C:serial - D:date install - E:costmer phone - F:Model - G:Tech - H:Comment - بيقرا كل ورق المحافظات.</p>
-        <div id="warehouseSummary" style="font-size:13px;margin-top:8px"></div>
-        <div id="warehousePreview" style="font-size:12px"></div>
-        <hr>
-        <p style="font-weight:bold;margin:0">إضافة سيريال واحد</p>
-        <input id="oneSerial" placeholder="السيريال" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
-        <div style="position:relative">
-  <input id="oneTechSearch" placeholder="اكتب اسم الفني أو اختار من القايمة ▼" autocomplete="off" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
-  <div id="techDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:#fff;border:1px solid #ccc;border-radius:10px;z-index:999;box-shadow:0 4px 12px rgba(0,0,0,0.15)"></div>
+<p id="warehouseUploadMsg" style="font-size:13px"></p>
+<p style="font-size:12px;color:#666">الأعمدة: A:sn - B:date - C:serial - D:date install - E:costmer phone - F:Model - G:Tech - H:Comment - بيقرا كل ورق المحافظات.</p>
+<div id="warehouseSummary" style="font-size:13px;margin-top:8px"></div>
+<div id="warehousePreview" style="font-size:12px"></div>
+<hr>
+<p style="font-weight:bold;margin:0">إضافة سيريال واحد</p>
+<input id="oneSerial" placeholder="السيريال" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
+<div style="position:relative">
+<input id="oneTechSearch" placeholder="اكتب اسم الفني أو اختار من القايمة ▼" autocomplete="off" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
+<div id="techDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:#fff;border:1px solid #ccc;border-radius:10px;z-index:999;box-shadow:0 4px 12px rgba(0,0,0,0.15)"></div>
 </div>
-        <input id="oneModel" placeholder="الموديل (اختياري)" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
-        <input id="onePhone" placeholder="رقم العميل (اختياري)" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
-        <input id="oneGov" placeholder="المحافظة (اختياري)" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
-        <button onclick="addOneSerial()" style="width:100%;padding:13px;border-radius:50px;border:0;background:#222;color:#fff">✅ إضافة السيريال ده للفني</button>
-        <p id="oneSerialMsg" style="font-size:13px"></p>
-      </div>
-    </div>
-    <hr>
-    <input type="file" id="masterFile" accept=".xlsx,.csv" style="display:none" onchange="uploadMasterUsersExact(event)">
-    <button onclick="document.getElementById('masterFile').click()" style="width:100%;padding:13px;border-radius:50px;border:0;background:#222;color:#fff">👥 رفع الشيت الموحد زي ما هو</button>
-    <p id="masterUploadMsg" style="font-size:13px"></p>
-  </div>
+<input id="oneModel" placeholder="الموديل (اختياري)" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
+<input id="onePhone" placeholder="رقم العميل (اختياري)" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
+<input id="oneGov" placeholder="المحافظة (اختياري)" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
+<button onclick="addOneSerial()" style="width:100%;padding:13px;border-radius:50px;border:0;background:#222;color:#fff">✅ إضافة السيريال ده للفني</button>
+<p id="oneSerialMsg" style="font-size:13px"></p>
 </div>
-  <div class="admin-box"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">📂 رفع شيت الشغل <span>▼</span></div><div class="admin-box-body"><input type="file" id="sheetInput" accept=".xlsx,.xls,.csv" multiple><button class="orangeBtn" onclick="uploadSheetFast()" style="width:100%;padding:13px;border-radius:50px;border:0">🚀 رفع شيتات الشغل</button><div id="prog" style="height:18px;background:#eee;border-radius:10px;overflow:hidden;margin:8px 0;display:none"><div id="progBar" style="height:100%;width:0%;background:#1aa34a"></div></div><p id="uploadMsg"></p></div></div>
+</div>
+<hr>
+<input type="file" id="masterFile" accept=".xlsx,.csv" style="display:none" onchange="uploadMasterUsersExact(event)">
+<button onclick="document.getElementById('masterFile').click()" style="width:100%;padding:13px;border-radius:50px;border:0;background:#222;color:#fff">👥 رفع الشيت الموحد زي ما هو</button>
+<p id="masterUploadMsg" style="font-size:13px"></p>
+</div>
+</div>
+<div class="admin-box"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">📂 رفع شيت الشغل <span>▼</span></div><div class="admin-box-body"><input type="file" id="sheetInput" accept=".xlsx,.xls,.csv" multiple><button class="orangeBtn" onclick="uploadSheetFast()" style="width:100%;padding:13px;border-radius:50px;border:0">🚀 رفع شيتات الشغل</button><div id="prog" style="height:18px;background:#eee;border-radius:10px;overflow:hidden;margin:8px 0;display:none"><div id="progBar" style="height:100%;width:0%;background:#1aa34a"></div></div><p id="uploadMsg"></p></div></div>
 <div class="admin-box"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">📦 أرشفة - إنهاء اليوم <span>▼</span></div><div class="admin-box-body"><input type="text" id="manualArchiveDate" placeholder="مثال: 18-11-2026 - سيبه فاضي وهياخد تاريخ النهاردة"><button onclick="archiveTodayJobs()" style="background:#00a651;color:#fff;width:100%;padding:13px;border-radius:50px;border:0">📦 أرشفة اليوم - اللي اتسلم اليوم بس</button><button onclick="archiveOldJobs()" style="background:#9333ea;color:#fff;width:100%;padding:13px;border-radius:50px;border:0;margin-top:8px">📦 أرشفة اليوم ده</button><button onclick="downloadEndOfDay()" style="background:#00a651;color:#fff;width:100%;padding:13px;border-radius:50px;border:0;margin-top:8px">📥 تحميل فولدر اليوم - شيتين على اللاب توب</button><p style="font-size:12px;color:#666">الفولدر بتاريخ اليوم جواه: شيت تم التسليم + شيت تأجيل / أبديت</p></div></div>
 <div class="admin-box"><div class="admin-box-head" style="background:#fff0f0" onclick="this.parentElement.classList.toggle('open')">🗑️ مسح أوردر واحد / مسح أرضي <span>▼</span></div><div class="admin-box-body"><input id="delOrderId" placeholder="رقم الأوردر - ID"><button onclick="deleteOneJob()" style="background:#dc3545;color:#fff;width:100%;padding:13px;border-radius:50px;border:0">🗑️ مسح الأوردر ده</button><button onclick="deleteLandlineOnly()" style="background:#ff7a00;color:#fff;width:100%;padding:13px;border-radius:50px;border:0;margin-top:8px">🗑️ مسح الرقم الأرضي بس من الأوردر ده</button><p style="font-size:12px;color:#666">الأدمن بس - ومفيش مسح كل حاجة ولا ريسترة هنا</p></div></div>
-  <div id="superDeleteBox" class="admin-box" style="display:none"><div class="admin-box-head" style="background:#7f0000;color:#fff" onclick="this.parentElement.classList.toggle('open')">🚨 SUPER ADMIN - مسح الشغل والأرشيف <span>▼</span></div><div class="admin-box-body"><p style="font-size:13px;color:#dc3545;font-weight:900">ده بيمسح الشغل + الأرشيف بس. المخزن مش هيتمسح. مفيش رجوع.</p><button onclick="deleteAllDataSuper()" style="background:#7f0000;color:#fff;width:100%;padding:13px;border-radius:50px;border:0">🚨 مسح الشغل والأرشيف - Super Admin بس</button></div></div>
+<div id="superDeleteBox" class="admin-box" style="display:none"><div class="admin-box-head" style="background:#7f0000;color:#fff" onclick="this.parentElement.classList.toggle('open')">🚨 SUPER ADMIN - مسح الشغل والأرشيف <span>▼</span></div><div class="admin-box-body"><p style="font-size:13px;color:#dc3545;font-weight:900">ده بيمسح الشغل + الأرشيف بس. المخزن مش هيتمسح. مفيش رجوع.</p><button onclick="deleteAllDataSuper()" style="background:#7f0000;color:#fff;width:100%;padding:13px;border-radius:50px;border:0">🚨 مسح الشغل والأرشيف - Super Admin بس</button></div></div>
 </div>
 </div>
 </div>
@@ -147,7 +146,7 @@
 <div class="d-head"><button class="back" onclick="closeDetails()">← رجوع</button><b id="dTitle" style="font-size:18px">تفاصيل المهمة</b></div>
 <div class="d-box"><h3 id="dCustomer" style="margin:0"></h3><p id="dMeta" style="font-size:13px;color:#555;line-height:1.8"></p><p id="dComment" style="font-size:13px"></p></div>
 <div class="d-box"><b>📷 الصور الاجبارية - 3 صور</b><div class="imgs" id="dPhotos"></div><p style="font-size:12px;color:#777">دوس على أي صورة عشان تصورها أو تشوفها</p></div>
-<div class="d-box"><b>🔢 السيريال</b><input id="dSerial" class="serial" placeholder="اضافة سيريال - الزق هنا من Manatee"><div class="row"><button class="whiteBtn" onclick="openManatee(currentDetailId)">📲 افتح Manatee - انسخ والزق</button></div><div class="row"><button class="blueBtn" onclick="openUpDownOnly(currentDetailId, document.getElementById('dCustomer').innerText)" id="dUpDownBtn">⬆️ Up / ⬇️ Down *</button><button class="blueBtn" onclick="openRecipientOnly(currentDetailId, document.getElementById('dCustomer').innerText)" id="dRecipientBtn">👤 المستلم *</button></div><button class="btn2" onclick="openStatusModal(currentDetailId, document.getElementById('dCustomer').innerText)" id="dStatusBtn">📋 حالة الزيارة - تأجيل / لم يتم الرد / رفض</button><button class="bigSave" onclick="saveSerial(currentDetailId)">💾 حفظ وارسال للمتابع</button><p style="font-size:12px;color:#777;text-align:center">هيتأكد من الصور والـ Up/Down والمستلم قبل الحفظ</p></div>
+<div class="d-box"><b>🔢 السيريال</b><input id="dSerial" class="serial" placeholder="اضافة سيريال - امسح الباركود بالكاميرا"><div class="row"><button class="whiteBtn" onclick="openBarcodeScanner(currentDetailId)" style="background:#22c55e;color:#fff;border:0">📷 امسح الباركود بالكاميرا</button></div><div class="row"><button class="blueBtn" onclick="openUpDownOnly(currentDetailId, document.getElementById('dCustomer').innerText)" id="dUpDownBtn">⬆️ Up / ⬇️ Down *</button><button class="blueBtn" onclick="openRecipientOnly(currentDetailId, document.getElementById('dCustomer').innerText)" id="dRecipientBtn">👤 المستلم *</button></div><button class="btn2" onclick="openStatusModal(currentDetailId, document.getElementById('dCustomer').innerText)" id="dStatusBtn">📋 حالة الزيارة - تأجيل / لم يتم الرد / رفض</button><button class="bigSave" onclick="saveSerial(currentDetailId)">💾 حفظ وارسال للمتابع</button><p style="font-size:12px;color:#777;text-align:center">هيتأكد من الصور والـ Up/Down والمستلم قبل الحفظ</p></div>
 </div>
 <div id="upDownModal"><div class="box"><h3>📶 حالة الخط ايه؟</h3><p id="upDownCustomer"></p><button style="background:#1aa34a;color:#fff" onclick="chooseUpDown('Up')">⬆️ Up</button><button style="background:#fff;color:#1aa34a;border:2px solid #1aa34a" onclick="chooseUpDown('Down')">⬇️ Down</button><button style="background:#333;color:#fff" onclick="closeUpDown()">↩️ الرجوع - من غير تسجيل</button></div></div>
 <div id="recipientModal"><div class="box"><h3>👤 مين اللي استلم؟</h3><p id="recipientCustomer"></p><button style="background:#1aa34a;color:#fff" onclick="chooseRecipient('الزوج')">👨 الزوج</button><button style="background:#1aa34a;color:#fff" onclick="chooseRecipient('الزوجة')">👩 الزوجة</button><button style="background:#1aa34a;color:#fff" onclick="chooseRecipient('نجله')">🧒 نجله</button><button style="background:#1aa34a;color:#fff" onclick="chooseRecipient('مستأجر')">🏠 مستأجر</button><button style="background:#dc3545;color:#fff" onclick="clearRecipientChoice()">🗑️ مسح الاختيار</button><button style="background:#333;color:#fff" onclick="chooseRecipient('الرجوع')">↩️ الرجوع - من غير تسجيل</button></div></div>
@@ -163,44 +162,146 @@
 <div id="azkarModal"><div class="box" style="text-align:right;max-height:88vh;overflow-y:auto"><h3 style="margin:0 0 10px">📖 الأذكار وحصن المسلم</h3><div id="azkarFull" style="line-height:2;font-size:15px"></div><button onclick="closeAzkar()" style="background:#333;color:#fff">✖️ اقفل</button></div></div>
 <div id="passModal"><div class="box"><h3 style="margin:0 0 8px">🔐 تريد تغيير الباسورد؟</h3><p style="font-size:14px;line-height:1.7">لو حابب تغير الباسورد بتاعك، اكتب الجديد هنا. لو مش حابب دوس تخطي.</p><input id="newPassInput" type="password" placeholder="الباسورد الجديد"><button onclick="doChangePass()" style="background:#00a651;color:#fff">✅ تغيير الباسورد</button><button onclick="closePassModal()" style="background:#333;color:#fff">⏭️ تخطي - مش عايز أغير</button></div></div>
 
+<!-- سكانر باركود داخلي بالمكتبة الموجودة ZXing -->
+<div id="barcodeModal"><div style="width:100%;max-width:460px;text-align:center"><h3 style="color:#fff;margin:0 0 6px">📷 امسح الباركود</h3><p style="color:#ccc;font-size:13px;margin:0 0 12px">وجه الكاميرا للباركود، السيريال هيتكتب لوحده</p><div class="scan-frame"><video id="barcodeVideo" playsinline muted autoplay></video></div><p id="barcodeMsg" style="color:#22c55e;font-weight:bold;min-height:22px;margin:10px 0"></p><div style="display:flex;gap:8px;margin-bottom:10px"><button onclick="switchBarcodeCamera()" style="flex:1;background:#fff;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔄 بدل الكاميرا</button><button onclick="toggleBarcodeTorch()" style="flex:1;background:#ffcc00;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔦 فلاش</button></div><input id="barcodeManual" placeholder="اكتب السيريال يدوي لو الكاميرا مش لاقطة" style="width:100%;padding:12px;border-radius:12px;border:0;text-align:center;direction:ltr;font-weight:bold;box-sizing:border-box"><button onclick="useManualBarcode()" style="background:#22c55e;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px;font-weight:bold">✅ استخدم السيريال ده</button><button onclick="closeBarcodeScanner()" style="background:#333;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px">✖️ اقفل من غير سكان</button></div></div>
+
 <script>
-  (function(){
-    if(window.__miskWasLogged){
-      document.documentElement.setAttribute('data-auth','app');
-      try{ document.body.setAttribute('data-auth','app'); }catch(e){}
-    }
-  })();
+  (function(){ if(window.__miskWasLogged){ document.documentElement.setAttribute('data-auth','app'); try{ document.body.setAttribute('data-auth','app'); }catch(e){} } })();
 </script><script src="assets/vendor/supabase.js"></script><script src="assets/vendor/zxing.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script>
 <script>
-/* ===== PATCH FINAL V2 - Manatee LAUNCHER - بيغطي على أي كود قديم ===== */
-window.openManatee = function(id){
-  var serialEl = document.getElementById('dSerial');
-  var serial = serialEl ? (serialEl.value||'').trim() : '';
-  if(serial){
-    try{ navigator.clipboard.writeText(serial); }catch(e){}
+/* ===== سكانر باركود داخلي - ZXing الموجودة - مفيش تطبيق خارجي ===== */
+var _barcodeReader = null;
+var _barcodeDevices = [];
+var _barcodeDeviceIndex = 0;
+var _barcodeTorchOn = false;
+var _barcodeStream = null;
+var _barcodeDone = false;
+
+function _getZXingReaderClass(){
+  var ZX = window.ZXing || window.ZXingBrowser || null;
+  if(ZX && ZX.BrowserMultiFormatReader) return ZX.BrowserMultiFormatReader;
+  if(ZX && ZX.BrowserBarcodeReader) return ZX.BrowserBarcodeReader;
+  if(window.BrowserMultiFormatReader) return window.BrowserMultiFormatReader;
+  if(window.BrowserBarcodeReader) return window.BrowserBarcodeReader;
+  return null;
+}
+window.openBarcodeScanner = function(id){
+  _barcodeDone = false;
+  var m = document.getElementById('barcodeModal');
+  if(!m) return;
+  m.classList.add('open');
+  var msg = document.getElementById('barcodeMsg');
+  if(msg) msg.textContent = 'بفتح الكاميرا...';
+  var video = document.getElementById('barcodeVideo');
+  var ReaderClass = _getZXingReaderClass();
+  if(ReaderClass){
     try{
-      var ta=document.createElement('textarea'); ta.value=serial; ta.style.position='fixed'; ta.style.opacity='0';
-      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      if(_barcodeReader && _barcodeReader.reset) _barcodeReader.reset();
     }catch(e){}
+    _barcodeReader = new ReaderClass();
+    // هات كل الكاميرات عشان زرار بدل الكاميرا يشتغل
+    var startWithDevice = function(deviceId){
+      _barcodeReader.decodeFromVideoDevice(deviceId, video, function(result, err){
+        if(_barcodeDone) return;
+        if(result){
+          var txt = '';
+          try{ txt = result.getText ? result.getText() : (result.text || String(result)); }catch(e){ txt = String(result); }
+          txt = (txt||'').trim();
+          if(txt) onBarcodeFound(txt);
+        }
+      });
+      if(msg) msg.textContent = 'وجه الكاميرا للباركود...';
+    };
+    if(_barcodeReader.listVideoInputDevices){
+      _barcodeReader.listVideoInputDevices().then(function(devices){
+        _barcodeDevices = devices || [];
+        var back = _barcodeDevices.find(function(d){ return /back|rear|environment/i.test(d.label||''); });
+        _barcodeDeviceIndex = back ? _barcodeDevices.indexOf(back) : (_barcodeDevices.length ? _barcodeDevices.length-1 : 0);
+        var devId = _barcodeDevices.length ? _barcodeDevices[_barcodeDeviceIndex].deviceId : null;
+        startWithDevice(devId);
+      }).catch(function(){ startWithDevice(null); });
+    } else {
+      startWithDevice(null);
+    }
+    return;
   }
-  // افتح التطبيق نفسه - LAUNCHER مش scan
-  var intentUrl = 'intent://#Intent;package=com.manateeworks.barcodescanners;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end';
-  var a = document.createElement('a');
-  a.href = intentUrl;
-  a.style.display = 'none';
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(function(){ try{a.remove();}catch(e){} }, 1000);
+  // بديل أخير لو ZXing مش موجود: BarcodeDetector بتاع كروم
+  if('BarcodeDetector' in window){
+    navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' }, audio:false }).then(function(stream){
+      _barcodeStream = stream; video.srcObject = stream; video.play();
+      if(msg) msg.textContent = 'وجه الكاميرا للباركود...';
+      var det = new BarcodeDetector({ formats:['code_128','code_39','ean_13','ean_8','upc_a','upc_e','qr_code'] });
+      var tick = function(){
+        if(_barcodeDone || !document.getElementById('barcodeModal').classList.contains('open')) return;
+        det.detect(video).then(function(codes){
+          if(codes && codes.length) onBarcodeFound(codes[0].rawValue);
+          else setTimeout(tick, 250);
+        }).catch(function(){ setTimeout(tick, 400); });
+      };
+      setTimeout(tick, 400);
+    }).catch(function(){ if(msg) msg.textContent = 'اسمح للكاميرا من المتصفح، أو اكتب السيريال تحت'; });
+  } else {
+    if(msg) msg.textContent = 'المتصفح مش بيدعم السكانر، اكتب السيريال تحت';
+  }
 };
-document.addEventListener('click', function(){
-  var s=document.getElementById('dSerial');
-  if(s){ s.removeAttribute('readonly'); s.removeAttribute('disabled'); }
-});
+function onBarcodeFound(txt){
+  if(_barcodeDone) return;
+  _barcodeDone = true;
+  txt = String(txt||'').trim();
+  var s = document.getElementById('dSerial');
+  if(s){ s.value = txt; s.dispatchEvent(new Event('input', {bubbles:true})); s.dispatchEvent(new Event('change', {bubbles:true})); }
+  var msg = document.getElementById('barcodeMsg');
+  if(msg) msg.textContent = '✅ اتلقط: ' + txt;
+  try{ navigator.vibrate && navigator.vibrate(150); }catch(e){}
+  setTimeout(closeBarcodeScanner, 600);
+}
+function useManualBarcode(){
+  var v = (document.getElementById('barcodeManual').value||'').trim();
+  if(!v){ alert('اكتب السيريال الأول'); return; }
+  onBarcodeFound(v);
+}
+function switchBarcodeCamera(){
+  if(!_barcodeDevices.length || !_barcodeReader) return;
+  _barcodeDeviceIndex = (_barcodeDeviceIndex + 1) % _barcodeDevices.length;
+  try{ _barcodeReader.reset(); }catch(e){}
+  _barcodeDone = false;
+  var video = document.getElementById('barcodeVideo');
+  var devId = _barcodeDevices[_barcodeDeviceIndex].deviceId;
+  _barcodeReader.decodeFromVideoDevice(devId, video, function(result, err){
+    if(_barcodeDone) return;
+    if(result){
+      var txt = '';
+      try{ txt = result.getText ? result.getText() : (result.text || String(result)); }catch(e){ txt = String(result); }
+      if((txt||'').trim()) onBarcodeFound(txt.trim());
+    }
+  });
+}
+function toggleBarcodeTorch(){
+  try{
+    var video = document.getElementById('barcodeVideo');
+    var track = video && video.srcObject ? video.srcObject.getVideoTracks()[0] : null;
+    if(!track) return;
+    _barcodeTorchOn = !_barcodeTorchOn;
+    track.applyConstraints({ advanced: [{ torch: _barcodeTorchOn }] });
+  }catch(e){}
+}
+function closeBarcodeScanner(){
+  var m = document.getElementById('barcodeModal');
+  if(m) m.classList.remove('open');
+  try{ if(_barcodeReader && _barcodeReader.reset) _barcodeReader.reset(); }catch(e){}
+  try{ if(_barcodeStream) _barcodeStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+  _barcodeStream = null;
+  _barcodeTorchOn = false;
+  var v = document.getElementById('barcodeVideo');
+  if(v){ try{ v.pause(); v.srcObject = null; }catch(e){} }
+  var man = document.getElementById('barcodeManual'); if(man) man.value='';
+  var msg = document.getElementById('barcodeMsg'); if(msg) msg.textContent='';
+}
+/* إصلاح أرشفة اليوم: تاخد التاريخ المختار */
 var _origArchiveToday = window.archiveTodayJobs;
 window.archiveTodayJobs = function(){
   var d = (document.getElementById('archiveDate') && document.getElementById('archiveDate').value) ||
-          (document.getElementById('manualArchiveDate') && document.getElementById('manualArchiveDate').value) ||
-          (typeof archivePageDate!=='undefined' && archivePageDate && archivePageDate!=='__all' ? archivePageDate : '');
+          (document.getElementById('manualArchiveDate') && document.getElementById('manualArchiveDate').value) || '';
   if(d && typeof archiveJobs==='function') return archiveJobs(d, true);
   if(typeof _origArchiveToday==='function') return _origArchiveToday();
 };
