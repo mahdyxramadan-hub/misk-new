@@ -4,11 +4,9 @@
   html[data-auth="app"] #appPage { display: block !important; }
   html[data-auth="app"] #loginPage { display: none !important; }
   html[data-auth="login"] #appPage { display: none !important; }
-  /* ===== صفحة التفاصيل لوحدها - مفيش صفحتين جنب بعض ===== */
   #details{ position:fixed !important; inset:0 !important; left:0 !important; right:0 !important; top:0 !important; bottom:0 !important; width:100% !important; max-width:100% !important; height:100% !important; height:100dvh !important; max-height:100dvh !important; overflow-y:auto !important; overflow-x:hidden !important; z-index:9999 !important; background:#0b1220 !important; padding-bottom:40px !important; transform:none !important; }
   #details.hidden{ display:none !important; }
   #details[style*="display: none"], #details[style*="display:none"]{ display:none !important; }
-  /* لما التفاصيل تتفتح: اخفي صفحة الأوردرات خالص + امنع السحب الجانبي */
   body.details-open{ overflow:hidden !important; overscroll-behavior:none !important; }
   body.details-open #appPage{ display:none !important; visibility:hidden !important; }
   body.details-open #details{ display:block !important; }
@@ -169,13 +167,13 @@
 <div id="azkarModal"><div class="box" style="text-align:right;max-height:88vh;overflow-y:auto"><h3 style="margin:0 0 10px">📖 الأذكار وحصن المسلم</h3><div id="azkarFull" style="line-height:2;font-size:15px"></div><button onclick="closeAzkar()" style="background:#333;color:#fff">✖️ اقفل</button></div></div>
 <div id="passModal"><div class="box"><h3 style="margin:0 0 8px">🔐 تريد تغيير الباسورد؟</h3><p style="font-size:14px;line-height:1.7">لو حابب تغير الباسورد بتاعك، اكتب الجديد هنا. لو مش حابب دوس تخطي.</p><input id="newPassInput" type="password" placeholder="الباسورد الجديد"><button onclick="doChangePass()" style="background:#00a651;color:#fff">✅ تغيير الباسورد</button><button onclick="closePassModal()" style="background:#333;color:#fff">⏭️ تخطي - مش عايز أغير</button></div></div>
 
-<div id="barcodeModal"><div style="width:100%;max-width:460px;text-align:center"><h3 style="color:#fff;margin:0 0 6px">📷 امسح الباركود</h3><p style="color:#ccc;font-size:13px;margin:0 0 12px">وجه الكاميرا للباركود، السيريال هيتكتب لوحده</p><div class="scan-frame"><video id="barcodeVideo" playsinline muted autoplay></video></div><p id="barcodeMsg" style="color:#22c55e;font-weight:bold;min-height:22px;margin:10px 0"></p><div style="display:flex;gap:8px;margin-bottom:10px"><button onclick="switchBarcodeCamera()" style="flex:1;background:#fff;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔄 بدل الكاميرا</button><button onclick="toggleBarcodeTorch()" style="flex:1;background:#ffcc00;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔦 فلاش</button></div><input id="barcodeManual" placeholder="اكتب السيريال يدوي لو الكاميرا مش لاقطة" style="width:100%;padding:12px;border-radius:12px;border:0;text-align:center;direction:ltr;font-weight:bold;box-sizing:border-box"><button onclick="useManualBarcode()" style="background:#22c55e;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px;font-weight:bold">✅ استخدم السيريال ده</button><button onclick="closeBarcodeScanner()" style="background:#333;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px">✖️ اقفل من غير سكان</button></div></div>
+<div id="barcodeModal"><div style="width:100%;max-width:460px;text-align:center"><h3 style="color:#fff;margin:0 0 6px">📷 امسح الباركود</h3><p style="color:#ccc;font-size:13px;margin:0 0 12px">وجه الكاميرا للباركود، السيريال هيتكتب لوحده<br><span style="color:#ffcc00;font-size:12px">قرب الموبايل 10-15 سم وخلي الباركود جوه المربع</span></p><div class="scan-frame"><video id="barcodeVideo" playsinline muted autoplay></video></div><p id="barcodeMsg" style="color:#22c55e;font-weight:bold;min-height:22px;margin:10px 0"></p><button onclick="captureBarcodePhoto()" style="background:#007bff;color:#fff;width:100%;padding:14px;border:0;border-radius:12px;font-weight:bold;font-size:16px">📸 صور الباركود واقراه - للباركود الصغير</button><div style="display:flex;gap:8px;margin:10px 0"><button onclick="switchBarcodeCamera()" style="flex:1;background:#fff;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔄 بدل الكاميرا</button><button onclick="toggleBarcodeTorch()" style="flex:1;background:#ffcc00;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔦 فلاش</button></div><input id="barcodeManual" placeholder="اكتب السيريال يدوي - مثال: 4648545C2A40734" style="width:100%;padding:12px;border-radius:12px;border:0;text-align:center;direction:ltr;font-weight:bold;box-sizing:border-box"><button onclick="useManualBarcode()" style="background:#22c55e;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px;font-weight:bold">✅ استخدم السيريال ده</button><button onclick="closeBarcodeScanner()" style="background:#333;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px">✖️ اقفل من غير سكان</button><canvas id="barcodeCanvas" style="display:none"></canvas></div></div>
 
 <script>
   (function(){ if(window.__miskWasLogged){ document.documentElement.setAttribute('data-auth','app'); try{ document.body.setAttribute('data-auth','app'); }catch(e){} } })();
 </script><script src="assets/vendor/supabase.js"></script><script src="assets/vendor/zxing.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script>
 <script>
-/* ===== صفحة واحدة بس: التفاصيل لوحدها، والأوردرات مخفية ===== */
+/* ===== صفحة واحدة بس ===== */
 (function(){
   var details = document.getElementById('details');
   if(!details) return;
@@ -186,10 +184,8 @@
     if(/display\s*:\s*none/i.test(st)) return false;
     var cs = window.getComputedStyle(details);
     if(cs.display === 'none') return false;
-    // التفاصيل بتتفتح لما يكون فيها اسم عميل
     var cust = document.getElementById('dCustomer');
     if(cust && cust.innerText && cust.innerText.trim() !== '') return true;
-    // أو لو واخدة مساحة في الشاشة
     if(details.offsetHeight > 100 && details.getBoundingClientRect().top < 200) return true;
     return false;
   }
@@ -205,40 +201,48 @@
     } else {
       if(document.body.classList.contains('details-open')){
         document.body.classList.remove('details-open');
-        // ارجع لنفس مكانك في الأوردرات
         setTimeout(function(){ window.scrollTo(0, _scrollY); }, 30);
       }
     }
   }
-  // راقب أي تغيير في التفاصيل
   var obs = new MutationObserver(sync);
   obs.observe(details, { attributes:true, attributeFilter:['class','style'], childList:true, subtree:true });
-  // راقب الضغط على أي أوردر / زرار رجوع
-  document.addEventListener('click', function(){
-    setTimeout(sync, 50);
-    setTimeout(sync, 300);
-    setTimeout(sync, 800);
-  }, true);
-  // زرار رجوع الموبايل: يقفل التفاصيل بدل ما يخرج من الموقع
-  window.addEventListener('popstate', function(){ setTimeout(sync, 50); });
+  document.addEventListener('click', function(){ setTimeout(sync, 50); setTimeout(sync, 300); setTimeout(sync, 800); }, true);
   setInterval(sync, 1000);
-  // أول تحميل: لو التفاصيل مقفولة اتأكد إنها مخفية
   setTimeout(sync, 500);
 })();
-/* ===== سكانر باركود داخلي - ZXing ===== */
+/* ===== سكانر ZXing - محسن للباركود الصغير Code128 ===== */
 var _barcodeReader = null;
 var _barcodeDevices = [];
 var _barcodeDeviceIndex = 0;
 var _barcodeTorchOn = false;
 var _barcodeStream = null;
 var _barcodeDone = false;
-function _getZXingReaderClass(){
+var _barcodeConstraints = null;
+function _zx(){
   var ZX = window.ZXing || window.ZXingBrowser || null;
-  if(ZX && ZX.BrowserMultiFormatReader) return ZX.BrowserMultiFormatReader;
-  if(ZX && ZX.BrowserBarcodeReader) return ZX.BrowserBarcodeReader;
-  if(window.BrowserMultiFormatReader) return window.BrowserMultiFormatReader;
-  if(window.BrowserBarcodeReader) return window.BrowserBarcodeReader;
-  return null;
+  if(!ZX) return null;
+  return ZX;
+}
+function _makeReader(){
+  var ZX = _zx();
+  if(!ZX) return null;
+  var Hints = ZX.DecodeHintType || null;
+  var Formats = ZX.BarcodeFormat || null;
+  var hints = null;
+  try{
+    if(Hints && ZX.Map){
+      hints = new ZX.Map();
+      hints.set(Hints.TRY_HARDER, true);
+      hints.set(Hints.POSSIBLE_FORMATS, [Formats.CODE_128, Formats.CODE_39, Formats.EAN_13, Formats.EAN_8, Formats.UPC_A, Formats.ITF, Formats.CODABAR]);
+    } else if(Hints){
+      hints = new Map();
+      hints.set(Hints.TRY_HARDER, true);
+    }
+  }catch(e){}
+  var Cls = ZX.BrowserMultiFormatReader || ZX.BrowserBarcodeReader || window.BrowserMultiFormatReader;
+  if(!Cls) return null;
+  try{ return hints ? new Cls(hints) : new Cls(); }catch(e){ try{ return new Cls(); }catch(e2){ return null; } }
 }
 window.openBarcodeScanner = function(id){
   _barcodeDone = false;
@@ -246,57 +250,53 @@ window.openBarcodeScanner = function(id){
   if(!m) return;
   m.classList.add('open');
   var msg = document.getElementById('barcodeMsg');
-  if(msg) msg.textContent = 'بفتح الكاميرا...';
+  if(msg) msg.textContent = 'بفتح الكاميرا بجودة عالية...';
   var video = document.getElementById('barcodeVideo');
-  var ReaderClass = _getZXingReaderClass();
-  if(ReaderClass){
-    try{ if(_barcodeReader && _barcodeReader.reset) _barcodeReader.reset(); }catch(e){}
-    _barcodeReader = new ReaderClass();
-    var startWithDevice = function(deviceId){
-      _barcodeReader.decodeFromVideoDevice(deviceId, video, function(result, err){
-        if(_barcodeDone) return;
-        if(result){
-          var txt = '';
-          try{ txt = result.getText ? result.getText() : (result.text || String(result)); }catch(e){ txt = String(result); }
-          txt = (txt||'').trim();
-          if(txt) onBarcodeFound(txt);
-        }
-      });
-      if(msg) msg.textContent = 'وجه الكاميرا للباركود...';
+  _barcodeReader = _makeReader();
+  if(_barcodeReader){
+    var start = function(deviceId){
+      var cons = deviceId ? { deviceId:{ exact: deviceId } } : { facingMode:'environment' };
+      // جودة عالية + فوكس مستمر عشان الباركود الصغير
+      var videoCons = { width:{ ideal:1920 }, height:{ ideal:1080 }, focusMode:'continuous', advanced:[{ focusMode:'continuous' }] };
+      Object.assign(videoCons, cons);
+      _barcodeConstraints = videoCons;
+      if(_barcodeReader.decodeFromConstraints){
+        _barcodeReader.decodeFromConstraints({ video: videoCons, audio:false }, video, function(result, err){
+          if(_barcodeDone) return;
+          if(result){
+            var txt=''; try{ txt = result.getText ? result.getText() : (result.text||String(result)); }catch(e){ txt=String(result); }
+            if((txt||'').trim()) onBarcodeFound(txt.trim());
+          }
+        });
+      } else if(_barcodeReader.decodeFromVideoDevice){
+        _barcodeReader.decodeFromVideoDevice(deviceId, video, function(result, err){
+          if(_barcodeDone) return;
+          if(result){
+            var txt=''; try{ txt = result.getText ? result.getText() : (result.text||String(result)); }catch(e){ txt=String(result); }
+            if((txt||'').trim()) onBarcodeFound(txt.trim());
+          }
+        });
+      }
+      if(msg) msg.textContent = 'قرب 10-15 سم وخلي الباركود جوه المربع...';
+      // حاول تظبط الفوكس بعد الفتح
+      setTimeout(function(){ try{ var tr = video.srcObject && video.srcObject.getVideoTracks()[0]; if(tr && tr.applyConstraints) tr.applyConstraints({ advanced:[{ focusMode:'continuous' }] }); }catch(e){} }, 800);
     };
     if(_barcodeReader.listVideoInputDevices){
       _barcodeReader.listVideoInputDevices().then(function(devices){
-        _barcodeDevices = devices || [];
+        _barcodeDevices = devices||[];
         var back = _barcodeDevices.find(function(d){ return /back|rear|environment/i.test(d.label||''); });
         _barcodeDeviceIndex = back ? _barcodeDevices.indexOf(back) : (_barcodeDevices.length ? _barcodeDevices.length-1 : 0);
-        var devId = _barcodeDevices.length ? _barcodeDevices[_barcodeDeviceIndex].deviceId : null;
-        startWithDevice(devId);
-      }).catch(function(){ startWithDevice(null); });
-    } else { startWithDevice(null); }
+        start(_barcodeDevices.length ? _barcodeDevices[_barcodeDeviceIndex].deviceId : null);
+      }).catch(function(){ start(null); });
+    } else { start(null); }
     return;
   }
-  if('BarcodeDetector' in window){
-    navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' }, audio:false }).then(function(stream){
-      _barcodeStream = stream; video.srcObject = stream; video.play();
-      if(msg) msg.textContent = 'وجه الكاميرا للباركود...';
-      var det = new BarcodeDetector({ formats:['code_128','code_39','ean_13','ean_8','upc_a','upc_e','qr_code'] });
-      var tick = function(){
-        if(_barcodeDone || !document.getElementById('barcodeModal').classList.contains('open')) return;
-        det.detect(video).then(function(codes){
-          if(codes && codes.length) onBarcodeFound(codes[0].rawValue);
-          else setTimeout(tick, 250);
-        }).catch(function(){ setTimeout(tick, 400); });
-      };
-      setTimeout(tick, 400);
-    }).catch(function(){ if(msg) msg.textContent = 'اسمح للكاميرا من المتصفح، أو اكتب السيريال تحت'; });
-  } else {
-    if(msg) msg.textContent = 'المتصفح مش بيدعم السكانر، اكتب السيريال تحت';
-  }
+  if(msg) msg.textContent = 'المكتبة مش موجودة، اكتب السيريال تحت';
 };
 function onBarcodeFound(txt){
   if(_barcodeDone) return;
   _barcodeDone = true;
-  txt = String(txt||'').trim();
+  txt = String(txt||'').trim().replace(/^SN[:\s]*/i,'');
   var s = document.getElementById('dSerial');
   if(s){ s.value = txt; s.dispatchEvent(new Event('input', {bubbles:true})); s.dispatchEvent(new Event('change', {bubbles:true})); }
   var msg = document.getElementById('barcodeMsg');
@@ -304,8 +304,49 @@ function onBarcodeFound(txt){
   try{ navigator.vibrate && navigator.vibrate(150); }catch(e){}
   setTimeout(closeBarcodeScanner, 600);
 }
+/* صور صورة ثابتة بجودة عالية واقراها - ده اللي بيلقط الباركود الصغير */
+function captureBarcodePhoto(){
+  var video = document.getElementById('barcodeVideo');
+  var msg = document.getElementById('barcodeMsg');
+  if(!video || !video.videoWidth){ if(msg) msg.textContent='استنى الكاميرا تفتح الأول'; return; }
+  if(msg) msg.textContent='بصور وبقرا... ثانية واحدة';
+  var canvas = document.getElementById('barcodeCanvas');
+  var w = video.videoWidth, h = video.videoHeight;
+  canvas.width = w; canvas.height = h;
+  var ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, w, h);
+  // قص النص بس - مكان الباركود - عشان المكتبة تركز فيه
+  var cropCanvas = document.createElement('canvas');
+  var cw = w, ch = Math.floor(h*0.45), cy = Math.floor(h*0.28);
+  cropCanvas.width = cw; cropCanvas.height = ch;
+  var cctx = cropCanvas.getContext('2d');
+  cctx.drawImage(canvas, 0, cy, cw, ch, 0, 0, cw, ch);
+  // كبر الصورة مرتين + زود التباين
+  var big = document.createElement('canvas');
+  big.width = cw*2; big.height = ch*2;
+  var bctx = big.getContext('2d');
+  bctx.imageSmoothingEnabled = false;
+  bctx.drawImage(cropCanvas, 0, 0, big.width, big.height);
+  var dataUrl = big.toDataURL('image/png');
+  var reader = _makeReader();
+  if(!reader){ if(msg) msg.textContent='المكتبة مش موجودة'; return; }
+  var tryDecode = function(url, label){
+    return reader.decodeFromImageUrl(url).then(function(res){
+      var txt=''; try{ txt = res.getText ? res.getText() : (res.text||String(res)); }catch(e){ txt=String(res); }
+      if((txt||'').trim()) onBarcodeFound(txt.trim());
+      return true;
+    }).catch(function(){ return false; });
+  };
+  tryDecode(dataUrl, 'crop').then(function(ok){
+    if(ok) return;
+    // جرب الصورة الكاملة لو القص فشل
+    return tryDecode(canvas.toDataURL('image/png'), 'full').then(function(ok2){
+      if(!ok2 && msg) msg.textContent='ملقطش، قرب أكتر وخلي الباركود واضح ودوس صور تاني';
+    });
+  });
+}
 function useManualBarcode(){
-  var v = (document.getElementById('barcodeManual').value||'').trim();
+  var v = (document.getElementById('barcodeManual').value||'').trim().replace(/^SN[:\s]*/i,'');
   if(!v){ alert('اكتب السيريال الأول'); return; }
   onBarcodeFound(v);
 }
@@ -315,12 +356,10 @@ function switchBarcodeCamera(){
   try{ _barcodeReader.reset(); }catch(e){}
   _barcodeDone = false;
   var video = document.getElementById('barcodeVideo');
-  var devId = _barcodeDevices[_barcodeDeviceIndex].deviceId;
-  _barcodeReader.decodeFromVideoDevice(devId, video, function(result, err){
+  _barcodeReader.decodeFromVideoDevice(_barcodeDevices[_barcodeDeviceIndex].deviceId, video, function(result, err){
     if(_barcodeDone) return;
     if(result){
-      var txt = '';
-      try{ txt = result.getText ? result.getText() : (result.text || String(result)); }catch(e){ txt = String(result); }
+      var txt=''; try{ txt = result.getText ? result.getText() : (result.text||String(result)); }catch(e){ txt=String(result); }
       if((txt||'').trim()) onBarcodeFound(txt.trim());
     }
   });
