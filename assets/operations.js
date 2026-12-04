@@ -242,12 +242,26 @@ function renderWarehouseList(){
   if(box) renderInventoryPage(box);
   let inv=document.getElementById("inventoryPage");
   if(inv) renderInventoryPage(inv);
-  [box, inv].forEach(function(el){
-  if(!el) return;
-  el.classList.remove("hidden");
-  el.removeAttribute("hidden");
-  el.style.setProperty("display", "block", "important");
-});
+
+  function unhide(){
+    [box, inv].forEach(function(el){
+      if(!el) return;
+      el.classList.remove("hidden");
+      el.removeAttribute("hidden");
+      el.style.setProperty("display", "block", "important");
+    });
+  }
+  unhide();
+
+  // لو الداش بورد رجع خفاها تاني، رجّعها لو صفحة المخزن هي المفتوحة
+  if(!window.__whObserver){
+    window.__whObserver = new MutationObserver(function(){
+      var active = document.querySelector(".page.active, .active-page");
+      var onWarehouse = !active || (active.contains(box) || active.contains(inv) || active.id === "inventoryPage" || active.id === "warehouseList");
+      if(onWarehouse) unhide();
+    });
+    window.__whObserver.observe(document.body, {attributes:true, subtree:true, attributeFilter:["style","class"]});
+  }
 }
 function downloadWarehouseExcel(){
   let source = allWarehouse;
