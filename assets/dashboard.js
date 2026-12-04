@@ -26,7 +26,7 @@
   const nav = [['overview','grid','لوحة التحكم'],['analytics','chart','التحليلات'],['all','server','المهام'],['problem','shield','التنبيهات'],['pending','clock','قيد الانتظار'],['warehouse','box','المخزن'],['team','users','الفريق'],['archive','archive','الأرشيف'],['settings','settings','الإعدادات']];
   const shell = document.createElement('div');
   shell.id = 'dashboardShell'; shell.className = 'hidden'; shell.dataset.view = 'overview';
-    shell.innerHTML = `<aside class="sidebar glass" aria-label="القائمة الرئيسية"><a class="brand" href="${preview?'preview':'index'}.html"><img src="assets/logo.svg" alt="شعار مسك"><span>MISK IT<small>INFORMATION TECHNOLOGY</small></span></a><nav>${nav.map(([id,i,label])=>`<button data-route="${id}" class="nav-item ${id==='overview'?'active':''}" ${id==='overview'?'aria-current="page"':''}>${icon(i)}<span>${label}</span>${id==='problem'?'<span id="alertCount" class="nav-count">0</span>':''}</button>`).join('')}</nav><div class="sidebar-bottom"><div class="workspace-label">Workspace <span>●</span></div><p class="connection"><i></i><span id="connectionText">${preview?'بيانات تجريبية للمعاينة':'بانتظار تحميل البيانات'}</span></p><div class="profile"><div class="avatar">M</div><div><strong id="profileName">MISK Admin</strong><small id="profileRole">إدارة العمليات</small></div><button class="icon-button" data-action="logout" aria-label="تسجيل الخروج">${icon('logout')}</button></div></div></aside><div class="main-shell"><header class="topbar glass"><div class="breadcrumb"><button class="icon-button mobile-menu" data-action="menu" aria-label="فتح القائمة" aria-expanded="false">${icon('menu')}</button><span>Dashboard</span><b>/</b><strong id="breadcrumbLabel">Overview</strong></div><div class="topbar-tools"><time id="dashboardClock"></time><button class="icon-button" data-action="search" aria-label="البحث في المهام">${icon('search')}</button><button class="icon-button notification-button" data-route="problem" aria-label="عرض التنبيهات">${icon('bell')}<i id="notificationDot"></i></button><button class="icon-button" data-route="settings" aria-label="الإعدادات">${icon('settings')}</button></div></header><main class="main-panel"><div class="page-heading"><div><p class="eyebrow">MISK IT · OPERATIONS CENTER</p><h1 id="pageTitle">نظرة عامة <span>${new Date().getFullYear()}</span></h1><p id="pageSubtitle">متابعة أداء العمليات والمهام والفنيين في مكان واحد</p></div></div>${preview?'<div class="demo-notice">وضع المعاينة · بيانات تجريبية، ولا يوجد اتصال بقاعدة البيانات <a href="index.html">تسجيل الدخول ←</a></div>':''}<section id="overview"><div class="metrics">${[['total','server','تم التسليم خلال الشهر','اللي اتسلم في الشهر الحالي'],['done','shield','نسبة الإنجاز','نسبة إنجاز الشهر الحالي'],['pending','clock','قيد الانتظار','كل اللي لسه متسلمش - مش بتوع النهاردة بس'],['devices','box','الأجهزة بالمخزن','إجمالي العهد المسجلة']].map(([id,i,label,note])=>`<button class="metric glass" data-metric="${id}"><span class="metric-icon">${icon(i)}</span><span class="metric-label">${label}</span><strong id="metric-${id}">—</strong><small id="note-${id}">${note}</small></button>`).join('')}</div><div class="dashboard-grid"><section class="panel traffic glass"><div class="panel-heading"><div><h2>نشاط المهام</h2><p>آخر 14 يومًا · الوارد مقابل التسليم</p></div><span class="panel-tag">14 يومًا</span></div><div id="trafficChart" class="chart-wrap"></div><div class="chart-legend"><span><i class="dot cyan"></i>الوارد <b id="incomingTotal">—</b></span><span><i class="dot purple"></i>تم التسليم <b id="deliveredTotal">—</b></span></div></section><section class="panel health"><div class="panel-heading"><div><h2>حالة العمليات</h2><p>توزيع حالات المهام الحالية</p></div><span class="live-label"><i></i>ملخص</span></div><div class="health-body"><div class="donut" id="healthDonut"><div>${icon('shield')}</div></div><div class="health-value"><strong id="healthPercent">—</strong> <span>مكتمل</span></div><ul class="status-list" id="statusList"></ul></div></section><section class="panel activity"><div class="panel-heading"><div><h2>أحدث المهام</h2><p>آخر المهام المضافة</p></div><button class="text-button" data-route="all">عرض الكل ${icon('arrow')}</button></div><div id="recentActivity"></div></section><section class="panel resources"><div class="panel-heading"><div><h2>توزيع الأجهزة</h2><p>المخزن · أنواع الأجهزة المسجلة</p></div>${icon('server')}</div><div id="deviceDistribution"></div><div class="resource-summary">${icon('shield')}<span>مؤشرات محسوبة من بيانات المخزن</span></div></section></div></section><section id="workspaceContent" class="hidden" aria-label="مساحة إدارة العمليات"></section><section id="inventoryPage" class="hidden"></section><section id="teamPage" class="hidden"></section><section id="archivePage" class="hidden"></section><section id="settingsPanel" class="panel hidden"><h2>إعدادات مساحة العمل</h2><p>إدارة الحساب وتحديث بيانات لوحة التحكم</p><div class="settings-row"><div><strong>تحديث البيانات</strong><p>جلب أحدث المهام والمخزن من النظام</p></div><button class="primary" data-action="refresh">تحديث الآن</button></div><div class="settings-row"><div><strong>كلمة المرور</strong><p>تغيير كلمة مرور حسابك الحالي</p></div><button class="secondary" data-action="password">تغيير كلمة المرور</button></div><div class="settings-row"><div><strong>الجلسة الحالية</strong><p>الخروج من مساحة العمل على هذا الجهاز</p></div><button class="secondary" data-action="logout">تسجيل الخروج</button></div></section><footer class="page-footer"><span><i class="dot cyan"></i> MISK IT Platform</span><span>${preview?'Design preview':'Operations dashboard'} · v2.0</span></footer></main></div><div id="toast" role="status"></div>`;
+    shell.innerHTML = `<aside class="sidebar glass" aria-label="القائمة الرئيسية"><a class="brand" href="${preview?'preview':'index'}.html"><img src="assets/logo.svg" alt="شعار مسك"><span>MISK IT<small>INFORMATION TECHNOLOGY</small></span></a><nav>${nav.map(([id,i,label])=>`<button data-route="${id}" class="nav-item ${id==='overview'?'active':''}" ${id==='overview'?'aria-current="page"':''}>${icon(i)}<span>${label}</span>${id==='problem'?'<span id="alertCount" class="nav-count">0</span>':''}</button>`).join('')}</nav><div class="sidebar-bottom"><div class="workspace-label">Workspace <span>●</span></div><p class="connection"><i></i><span id="connectionText">${preview?'بيانات تجريبية للمعاينة':'بانتظار تحميل البيانات'}</span></p><div class="profile"><div class="avatar">M</div><div><strong id="profileName">MISK Admin</strong><small id="profileRole">إدارة العمليات</small></div><button class="icon-button" data-action="logout" aria-label="تسجيل الخروج">${icon('logout')}</button></div></div></aside><div class="main-shell"><header class="topbar glass"><div class="breadcrumb"><button class="icon-button mobile-menu" data-action="menu" aria-label="فتح القائمة" aria-expanded="false">${icon('menu')}</button><span>Dashboard</span><b>/</b><strong id="breadcrumbLabel">Overview</strong></div><div class="topbar-tools"><time id="dashboardClock"></time><button class="icon-button" data-action="search" aria-label="البحث في المهام">${icon('search')}</button><button class="icon-button notification-button" data-route="problem" aria-label="عرض التنبيهات">${icon('bell')}<i id="notificationDot"></i></button><button class="icon-button" data-route="settings" aria-label="الإعدادات">${icon('settings')}</button></div></header><main class="main-panel"><div class="page-heading"><div><p class="eyebrow">MISK IT · OPERATIONS CENTER</p><h1 id="pageTitle">نظرة عامة <span>${new Date().getFullYear()}</span></h1><p id="pageSubtitle">متابعة أداء العمليات والمهام والفنيين في مكان واحد</p></div></div>${preview?'<div class="demo-notice">وضع المعاينة · بيانات تجريبية، ولا يوجد اتصال بقاعدة البيانات <a href="index.html">تسجيل الدخول ←</a></div>':''}<section id="overview"><div class="metrics">${[['total','server','تم التسليم خلال الشهر','اللي اتسلم في الشهر الحالي'],['done','shield','نسبة الإنجاز','نسبة إنجاز الشهر الحالي'],['pending','clock','قيد الانتظار','كل اللي لسه متسلمش - مش بتوع النهاردة بس'],['devices','box','الأجهزة بالمخزن','إجمالي العهد المسجلة']].map(([id,i,label,note])=>`<button class="metric glass" data-metric="${id}"><span class="metric-icon">${icon(i)}</span><span class="metric-label">${label}</span><strong id="metric-${id}">—</strong><small id="note-${id}">${note}</small></button>`).join('')}</div><div class="dashboard-grid"><section class="panel traffic glass"><div class="panel-heading"><div><h2>نشاط المهام</h2><p>آخر 14 يومًا · الوارد مقابل التسليم</p></div><span class="panel-tag">14 يومًا</span></div><div id="trafficChart" class="chart-wrap"></div><div class="chart-legend"><span><i class="dot cyan"></i>الوارد <b id="incomingTotal">—</b></span><span><i class="dot purple"></i>تم التسليم <b id="deliveredTotal">—</b></span></div></section><section class="panel health"><div class="panel-heading"><div><h2>حالة العمليات</h2><p>توزيع حالات المهام الحالية</p></div><span class="live-label"><i></i>ملخص</span></div><div class="health-body"><div class="donut" id="healthDonut"><div>${icon('shield')}</div></div><div class="health-value"><strong id="healthPercent">—</strong> <span>مكتمل</span></div><ul class="status-list" id="statusList"></ul></div></section><section class="panel activity"><div class="panel-heading"><div><h2>أحدث المهام</h2><p>آخر المهام المضافة</p></div><button class="text-button" data-route="all">عرض الكل ${icon('arrow')}</button></div><div id="recentActivity"></div></section><section class="panel resources"><div class="panel-heading"><div><h2>توزيع الأجهزة</h2><p>المخزن · أنواع الأجهزة المسجلة</p></div>${icon('server')}</div><div id="deviceDistribution"></div><div class="resource-summary">${icon('shield')}<span>مؤشرات محسوبة من بيانات المخزن</span></div></section></div></section><section id="workspaceContent" class="hidden" aria-label="مساحة إدارة العمليات"></section><section id="inventoryPage" class="hidden"></section><section id="teamPage" class="hidden"></section><section id="archivePage" class="hidden"></section><section id="settingsPanel" class="panel hidden"><h2>إعدادات مساحة العمل</h2><p>إدارة الحساب وتحديث بيانات لوحة التحكم</p><div class="settings-row"><div><strong>تحديث البيانات</strong><p>جلب أحدث المهام والمخزن من النظام</p></div><button class="primary" data-action="refresh">تحديث الآن</button></div><div class="settings-row"><div><strong>كلمة المرور</strong><p>تغيير كلمة مرور حسابك الحالي</p></div><button class="secondary" data-action="password">تغيير كلمة مرور حسابك الحالي</button></div><div class="settings-row"><div><strong>الجلسة الحالية</strong><p>الخروج من مساحة العمل على هذا الجهاز</p></div><button class="secondary" data-action="logout">تسجيل الخروج</button></div></section><footer class="page-footer"><span><i class="dot cyan"></i> MISK IT Platform</span><span>${preview?'Design preview':'Operations dashboard'} · v2.0</span></footer></main></div><div id="toast" role="status"></div>`;
   document.body.append(shell);
   shell.querySelector('.page-footer span:last-child').textContent=(preview?'Design preview':'Operations dashboard')+' · v3.0';
   const dedicated=document.createElement('section');dedicated.id='dedicatedView';dedicated.className='hidden';
@@ -45,19 +45,50 @@
     }
     demoJobs.reverse();
   }
+
+  // ===== FIX 1: المهام = شغل النهاردة بس، الأرشيف مفصول تماماً =====
+  // قبل كده كان بيدمج archivedJobs مع base، فالأرشيف كان بيظهر في المهام والتحليلات
+  const isAdminUser = () => {
+    if(preview) return true;
+    // userObj.isAdmin موجود عندك، و role ممكن يكون admin / super_admin
+    return !!(userObj?.isAdmin || ['admin','super_admin','superadmin'].includes(String(userObj?.role||'').toLowerCase()));
+  };
   const getJobs = () => {
     if(preview) return demoJobs;
     const base = (typeof myJobsBase==='function' ? myJobsBase() : []);
-    let archived = [];
-    try{ archived = (typeof archivedJobs!=='undefined' && Array.isArray(archivedJobs)) ? archivedJobs : []; }catch(e){ archived = []; }
-    if(!userObj?.isAdmin && archived.length){
-      const myName = String(userObj?.name||'').trim().toLowerCase();
-      archived = archived.filter(a=>String(a.tech||a.tech_name||'').trim().toLowerCase()===myName);
-    }
-    const seen = new Set(base.map(j=>String(j.id)));
-    const extra = archived.filter(a=>!seen.has(String(a.id)));
-    return [...base, ...extra];
+    // مهم: لا تدمج الأرشيف هنا أبداً. الأرشيف له صفحة مستقلة.
+    return [...base];
   };
+  // الأرشيف الخام - يستخدم في صفحة الأرشيف فقط
+  const getArchivedJobs = () => {
+    if(preview) return [];
+    try{
+      const archived = (typeof archivedJobs!=='undefined' && Array.isArray(archivedJobs)) ? archivedJobs : [];
+      if(!isAdminUser()){
+        const myName = String(userObj?.name||userObj?.username||'').trim().toLowerCase();
+        return archived.filter(a=>String(a.tech||a.tech_name||a.technician||'').trim().toLowerCase()===myName);
+      }
+      return archived;
+    }catch(e){ return []; }
+  };
+  // تجميع أرشيف الفني بالأيام: 04-12-2026 -> 6 ، 05-12-2026 -> 10
+  const getTechArchiveSummary = () => {
+    const map = new Map();
+    getArchivedJobs().forEach(a=>{
+      const d = a.delivered_at || a.archive_date || a.closed_at || a.created_at;
+      if(!d) return;
+      const key = new Date(d).toLocaleDateString('en-GB'); // DD/MM/YYYY
+      map.set(key, (map.get(key)||0)+1);
+    });
+    return [...map.entries()].sort((a,b)=>{
+      const pa = a[0].split('/').reverse().join('-');
+      const pb = b[0].split('/').reverse().join('-');
+      return pb.localeCompare(pa);
+    }).map(([date,count])=>({date,count}));
+  };
+  // نعرضهم لـ operations.js عشان صفحة الأرشيف تستخدمهم
+  window.MiskArchive = { getArchivedJobs, getTechArchiveSummary, isAdminUser };
+
   const getDevices = () => preview ? Array.from({length:128},(_,i)=>({id:`device-${i}`,serial:`MSK-${1000+i}`,device:i<74?'ONT':i<111?'ONU':'Router',date_received:new Date(Date.now()-(i<4?65:8)*86400000).toISOString(),tech:'أحمد علي'})) : (typeof myWarehouse==='function' ? myWarehouse():[]);
   const toast = message => { $('toast').textContent=message; $('toast').classList.add('visible'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>$('toast').classList.remove('visible'),3500); };
   const isProblem = j => ['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status);
@@ -134,6 +165,7 @@
     id = VALID_PAGES.includes(id) ? id : 'overview';
     savePage(id);
     if(!preview && ['team','create'].includes(id) && !userObj?.isAdmin){toast('هذا القسم متاح للمسؤول فقط');return;}
+    // الأرشيف مسموح للكل، لكن المحتوى بيختلف حسب الصلاحية - شوف renderArchivePage في operations.js
     shell.dataset.view=id; shell.classList.remove('menu-open');
     document.querySelector('.mobile-menu').setAttribute('aria-expanded','false');
     shell.querySelectorAll('[data-route].nav-item').forEach(el=>{const active=el.dataset.route===id; el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
@@ -147,14 +179,15 @@
        $('inventoryPage').classList.toggle('hidden',!isWarehouse);
     $('teamPage').classList.toggle('hidden',!isTeam);
     $('archivePage').classList.toggle('hidden',!isArchive);
-    // إصلاح مهم: المخزن والفريق والأرشيف كانوا بيفرضوا display:block على بعض
     $('inventoryPage').style.display = isWarehouse ? 'block' : 'none';
     $('teamPage').style.display = isTeam ? 'block' : 'none';
     $('archivePage').style.display = isArchive ? 'block' : 'none';
     if(isArchive){
-      $('pageTitle').textContent='الأرشيف';
+      // ===== FIX 2: عنوان الأرشيف حسب الدور =====
+      const admin = isAdminUser();
+      $('pageTitle').textContent = admin ? 'الأرشيف' : 'أرشيفي';
       $('breadcrumbLabel').textContent='Archive';
-      $('pageSubtitle').textContent='تقفيل اليوم وتصفح الشغل المتأرشف بالصور';
+      $('pageSubtitle').textContent = admin ? 'تقفيل اليوم وتصفح الشغل المتأرشف - للأدمن فقط' : 'عدد الأوردرات اللي قفلتها كل يوم - متراكم بالأيام';
       if(typeof renderArchivePage==='function'){
         try{ renderArchivePage(); }catch(e){ $('archivePage').innerHTML='<div class="panel"><h3>خطأ في عرض الأرشيف</h3><p>'+escape(e.message)+'</p></div>'; console.error(e); }
       } else {
@@ -194,7 +227,8 @@
       if($('demoRows')){const render=()=>{$('demoRows').innerHTML=items.filter(j=>(j.customer_name+j.order).includes($('demoSearch').value)).slice(0,20).map(j=>`<div class="demo-job"><strong>${escape(j.customer_name)}</strong><span>${j.order}</span><span class="status-badge">${j.status}</span></div>`).join('')||'<p>لا توجد نتائج</p>';};$('demoSearch').addEventListener('input',render);render();}
     } else if(!preview && !overview && id!=='settings'){
       app.classList.remove('hidden');
-      app.dataset.section=['team','create','archive'].includes(id)?'admin':'jobs';
+      // FIX 3: المهام مفيهاش أرشيف ولا تقفيل - app.dataset.section jobs بس
+      app.dataset.section=['team','create'].includes(id)?'admin':'jobs';
       if(!['team','create','archive'].includes(id)) showTab(id, null);
       if(id==='create') {const boxes=app.querySelectorAll('.admin-box'); boxes.forEach(b=>b.classList.remove('open'));boxes[0]?.classList.add('open');$('a_customer')?.focus();}
     }
@@ -221,7 +255,13 @@
       if(!preview){
         $('profileName').textContent=userObj?.name||userObj?.username||'MISK';
         $('profileRole').textContent=userObj?.isAdmin?'مسؤول النظام':'فني عمليات';
+        // الفريق للأدمن بس، الأرشيف للكل لكن بمحتوى مختلف
         ['team'].forEach(id=>{const el=shell.querySelector(`[data-route="${id}"]`); if(el) el.hidden=!userObj?.isAdmin;});
+        const archEl = shell.querySelector('[data-route="archive"]');
+        if(archEl){
+          archEl.hidden = false;
+          archEl.querySelector('span').textContent = isAdminUser() ? 'الأرشيف' : 'أرشيفي';
+        }
       }
       let target = page;
       if(!VALID_PAGES.includes(target)){
