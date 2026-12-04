@@ -231,20 +231,19 @@ function renderWarehouse(){
   let prev=document.getElementById("warehousePreview");
   if(prev) prev.innerHTML=mine.slice(0,5).map(w=>`<div style="font-size:12px;line-height:2">${w.serial} - ${w.model||""} - ${w.tech||""} - ${w.date_received||""}</div>`).join("")+(mine.length>5?`<div style="font-size:12px">... و ${mine.length-5} جهاز تاني</div>`:"");
   let inv = document.getElementById("inventoryPage");
-if(inv) renderInventoryPage(inv);
-let wl = document.getElementById("warehouseList");
-if(wl) renderInventoryPage(wl);
+  if(inv) renderInventoryPage(inv);
+  let wl = document.getElementById("warehouseList");
+  if(wl) renderInventoryPage(wl);
 }
 let warehouseTab='all_pending';
 let warehouseSearch='';
+/* ===== المخزن - نسخة مصلحة ===== */
 function renderWarehouseList(){
   let box=document.getElementById("warehouseList");
   if(box) renderInventoryPage(box);
   let inv=document.getElementById("inventoryPage");
   if(inv) renderInventoryPage(inv);
-
   window.__whWant = true;
-
   function unhide(){
     [box, inv].forEach(function(el){
       if(!el) return;
@@ -260,7 +259,6 @@ function renderWarehouseList(){
     });
   }
   unhide();
-
   function clearHide(){
     [box, inv].forEach(function(el){
       if(!el) return;
@@ -269,7 +267,6 @@ function renderWarehouseList(){
       if(p) p.style.removeProperty("display");
     });
   }
-
   if(!window.__whTabListener){
     window.__whTabListener = true;
     document.addEventListener("click", function(e){
@@ -285,20 +282,11 @@ function renderWarehouseList(){
       }
     });
   }
-
   if(!window.__whObserver){
     window.__whObserver = new MutationObserver(function(){
       if(window.__whWant) unhide();
     });
     window.__whObserver.observe(document.body, {attributes:true, subtree:true, attributeFilter:["style","class"]});
-  }
-}
-  if(!window.__whObserver){
-    window.__whObserver = new MutationObserver(function(){
-      if(window.__whWant) unhide();
-    });
-    window.__whObserver.observe(document.body, {attributes:true, subtree:true, attributeFilter:["style","class"]});
-  }
   }
 }
 function downloadWarehouseExcel(){
@@ -646,118 +634,7 @@ async function saveSerial(id){
   let rec=j.recipient||recipientMap[id];
   if(!up) return alert("اختار Up / Down الأول");
   if(!rec) return alert("اختار المستلم الأول");
-  /* operations.js - الجزء التاني */
-let autoOn = true;
-let silentSec = 30;
-
-// تكملة saveSerial
-  if(!j.photo1) return alert("صور وش الجهاز الأول - اجباري");
-  if(!j.photo2) return alert("صور ضهر الجهاز الأول - اجباري");
-  if(!j.photo3) return alert("صور الايصال والبطاقة الأول - اجباري");
-  let payload={serial, up_down:up, recipient:rec, status:"تم التسليم"};
-  let r1=await supabaseClient.from(TABLE).update({...payload, delivered_at:new Date().toISOString(), delivered_date:todayStr()}).eq("id", id);
-  if(r1.error){
-    let r2=await supabaseClient.from(TABLE).update(payload).eq("id", id);
-    if(r2.error) return alert("خطأ في الحفظ: "+r2.error.message);
-  }
-  Object.assign(j, payload);
-  await registerDeliveredInWarehouse(j, serial);
-  await loadWarehouse();
-  closeDetails(); renderJobs();
-  let txt="تم التسليم - السيريال: "+serial+" - العميل: "+(j.customer_name||"")+" - بتاريخ "+todayStr();
-  let phone=getFollowerPhone();
-  let msgAfter="تم التسليم - اتسجل في المخزن عند الأدمن بالسيريال "+serial+" وتاريخ "+todayStr()+" واتشال من عهدتك";
-  let shown=false;
-  let showMsg=function(){ if(shown) return; shown=true; alert(msgAfter); };
-  if(!phone){ alert(txt); } else {
-    let clean=phone.replace(/\D/g,"");
-    if(clean.startsWith("0")) clean="20"+clean.slice(1);
-    if(clean.length===10) clean="20"+clean;
-    window.open("https://wa.me/"+clean+"?text="+encodeURIComponent(txt),"_blank");
-    document.addEventListener("visibilitychange", function h(){ if(!document.hidden){ document.removeEventListener("visibilitychange", h); showMsg(); } });
-    setTimeout(showMsg, 10000);
-  }
-}
-async function addJob(){
-  if(!userObj.isAdmin) return alert("الأدمن بس");
-  let techVal=getVal("a_tech");
-  let payload={
-    customer_name:getVal("a_customer"), landline:getVal("a_landline"), mobile:getVal("a_mobile"),
-    code:getVal("a_code"), address:getVal("a_address"), order:getVal("a_order"), device:getVal("a_device"),
-    tech:techVal, tech_name:techVal, status:"جديد", date:todayStr()
-  };
-  if(!payload.customer_name||!payload.tech) return alert("اكتب اسم العميل واختار الفني");
-  if(!payload.order) return alert("اكتب رقم الأوردر");
-  let r = await insertJobSafe(payload);
-  if(r.error){
-    let payload2 = {
-      customer_name: payload.customer_name, address: payload.address, order: payload.order,
-      landline: payload.landline, device: payload.device, tech: payload.tech, tech_name: payload.tech,
-      status:"جديد", date:todayStr(), comment: "موبايل: "+payload.mobile+" | كود: "+payload.code
-    };
-    let r2 = await insertJobSafe(payload2);
-    if(r2.error){ alert("مش اتحفظ، السبب: "+r2.error.message); return; }
-  }
-  alert("تمت الإضافة - هتلاقيه في قيد الانتظار");
-  ["a_customer","a_landline","a_mobile","a_code","a_address","a_order"].forEach(id=>{ let e=document.getElementById(id); if(e) e.value=""; });
-  activeFilter="pending"; visibleCount=10;
-  await loadJobs();
-  showTab('pending', document.querySelectorAll(".tabs div")[1]);
-}
-async function uploadSheetFast(){
-  let files=document.getElementById("sheetInput").files;
-  if(!files.length) return alert("اختار ملف الأول");
-  autoOn = false;
-  let btnAuto = document.getElementById("autoBtn");
-  if(btnAuto){ btnAuto.textContent="تشغيل"; btnAuto.style.background="#dcfce7"; btnAuto.style.color="#166534"; }
-  document.getElementById("uploadMsg").innerText="جاري الرفع...";
-  let prog = document.getElementById("prog");
-  let progBar = document.getElementById("progBar");
-  if(prog) prog.style.display="block";
-  let total=0, skipped=0;
-  try{
-    for(let f of files){
-      let buf=await f.arrayBuffer();
-      let wb=XLSX.read(buf,{type:"array"});
-      let ws = wb.Sheets["Sheet1"] || wb.Sheets[wb.SheetNames[0]];
-      let arr = XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
-      let toInsert=[];
-      for(let i=1;i<arr.length;i++){
-        let r=arr[i];
-        let customer=String(r[3]||"").trim();
-        let order=String(r[1]||"").trim();
-        if(!customer || !order) continue;
-        if(customer==="Name") continue;
-        let techVal=String(r[16]||"").trim();
-        let techPhone=String(r[17]||"").trim();
-        toInsert.push({
-          customer_name: customer, address: String(r[10]||""), order: order, landline: order,
-          mobile: String(r[2]||""), device: String(r[4]||""), code: String(r[7]||""),
-          tech: techVal, tech_name: techVal, tech_phone: techPhone, status: "جديد", date: todayStr(),
-          comment: String(r[14]||""), serial: String(r[13]||"")
-        });
-      }
-      if(toInsert.length){
-        let orders = [...new Set(toInsert.map(x=>x.order))];
-        let exSet = new Set();
-        for(let i=0;i<orders.length;i+=500){
-          let chunkOrders = orders.slice(i, i+500);
-          let {data:ex} = await supabaseClient.from(TABLE).select("order").in("order", chunkOrders);
-          (ex||[]).forEach(x=> exSet.add(String(x.order)));
-        }
-        let filtered=[];
-        for(let x of toInsert){ if(exSet.has(String(x.order))) skipped++; else filtered.push(x); }
-        toInsert=filtered;
-      }
-      for(let i=0;i<toInsert.length;i+=500){
-        let chunk = toInsert.slice(i, i+500);
-        let {error} = await supabaseClient.from(TABLE).insert(chunk);
-        if(error){
-          let chunk2 = chunk.map(({tech_name, tech_phone, ...rest})=>rest);
-          let r2 = await supabaseClient.from(TABLE).insert(chunk2);
-          if(r2.error){
-            let chunk3 = chunk.map(({tech, ...rest})=>rest);
-            let r3 = await supabaseClient.from(TABLE).insert(chunk3);
+  
             if(!r3.error) total+=chunk3.length;
             else { alert("خطأ: "+r3.error.message); }
           } else total+=chunk2.length;
