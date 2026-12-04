@@ -1,14 +1,15 @@
 <!doctype html><html lang="ar" dir="rtl" data-auth="login"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b13"><meta name="description" content="MISK IT — منصة إدارة العمليات والمهام والفنيين"><title>MISK IT | لوحة التحكم</title><link rel="icon" href="assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/legacy.css"><link rel="stylesheet" href="assets/dashboard.css"><link rel="stylesheet" href="assets/workspaces.css"><style>
   /* ===== الحل النهائي: ولا صفحة تترسم قبل ما نعرف انت داخل ولا لا ===== */
-  /* الافتراضي: الاتنين مخفيين - السكربت اللي تحت هو اللي يقرر قبل الرسم */
   #loginPage, #appPage { display: none !important; }
   html[data-auth="login"] #loginPage { display: block !important; }
   html[data-auth="app"] #appPage { display: block !important; }
-  /* لو الـ hidden اتحط بالغلط، الـ data-auth يكسب */
   html[data-auth="app"] #loginPage { display: none !important; }
   html[data-auth="login"] #appPage { display: none !important; }
+  /* ===== تعديل Manatee + التيكت فول سكرين ===== */
+  #details{ position:fixed !important; inset:0 !important; width:100% !important; height:100% !important; max-height:100vh !important; overflow-y:auto !important; z-index:9999 !important; background:#f2f4f7 !important; padding-bottom:40px !important; }
+  #details.hidden{ display:none !important; position:fixed !important; }
+  #dSerial{ font-size:18px !important; font-weight:bold !important; text-align:center !important; direction:ltr !important; }
 </style><script>
-  /* ===== بيتنفذ قبل الرسم - مفيش وميض دخول ===== */
   (function(){
     var saved = null;
     try{ saved = localStorage.getItem('misk_user') || sessionStorage.getItem('misk_user'); }catch(e){}
@@ -22,12 +23,9 @@
     if(saved){
       try{ var u = JSON.parse(saved); if(u && (u.username || u.name)) isLogged = true; }catch(e){}
     }
-    // لو داخل: اظهر التطبيق من أول لحظة، ومتورينيش الدخول خالص
-    // لو مش داخل: اظهر الدخول
     document.documentElement.setAttribute('data-auth', isLogged ? 'app' : 'login');
     window.__miskWasLogged = isLogged;
     window.__isAutoLogin = isLogged;
-    // انقلها للـ body أول ما يجهز
     document.addEventListener('DOMContentLoaded', function(){
       try{ document.body.setAttribute('data-auth', document.documentElement.getAttribute('data-auth')); }catch(e){}
     });
@@ -102,7 +100,7 @@
 <input id="techPhone" placeholder="رقم التليفون - ده اليوزر بتاعه" autocomplete="off" style="width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #ccc">
 <input id="techPass" placeholder="الباسورد" autocomplete="off" style="width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #ccc">
 <input id="techLine" placeholder="Line - مثال: 93" autocomplete="off" style="width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #ccc">
-<input id="techGov" placeholder="المحافظة - مثال: sohag" autocomplete="off" style="width:100%;padding:10px;margin-bottom:12px;border-radius:10px;border:1px solid #ccc">
+<input id="techGov" placeholder="المحافظة - مثال: sohag" autocomplete="off" style="width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc">
 <button onclick="saveTechnician()" style="width:100%;background:#00c6ff;color:#fff;border:0;padding:12px;border-radius:12px;font-size:15px">اوكي - اضافة</button>
 <button onclick="closeAddTech()" style="background:#eee;border:0;padding:10px;border-radius:12px;margin-top:8px">الغاء</button>
 <div id="techMsg" style="text-align:center;font-size:13px;margin-top:8px;color:green"></div>
@@ -179,11 +177,41 @@
 <div id="passModal"><div class="box"><h3 style="margin:0 0 8px">🔐 تريد تغيير الباسورد؟</h3><p style="font-size:14px;line-height:1.7">لو حابب تغير الباسورد بتاعك، اكتب الجديد هنا. لو مش حابب دوس تخطي.</p><input id="newPassInput" type="password" placeholder="الباسورد الجديد"><button onclick="doChangePass()" style="background:#00a651;color:#fff">✅ تغيير الباسورد</button><button onclick="closePassModal()" style="background:#333;color:#fff">⏭️ تخطي - مش عايز أغير</button></div></div>
 
 <script>
-  /* حارس قبل تحميل باقي السكربتات: لو داخل، متخليش أي سكربت يرجعك للدخول */
   (function(){
     if(window.__miskWasLogged){
       document.documentElement.setAttribute('data-auth','app');
       try{ document.body.setAttribute('data-auth','app'); }catch(e){}
     }
   })();
-</script><script src="assets/vendor/supabase.js"></script><script src="assets/vendor/zxing.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script></body></html>
+</script><script src="assets/vendor/supabase.js"></script><script src="assets/vendor/zxing.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script>
+<script>
+/* ===== PATCH FINAL - Manatee + Archive - بيغطي على أي كود قديم ===== */
+window.openManatee = function(id){
+  var serialEl = document.getElementById('dSerial');
+  var serial = serialEl ? (serialEl.value||'').trim() : '';
+  if(serial){
+    try{ navigator.clipboard.writeText(serial); }catch(e){}
+    try{
+      var ta=document.createElement('textarea'); ta.value=serial; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }catch(e){}
+  }
+  // افتح تطبيق Manatee Works نفسه - الباكيدج الصح من جوجل بلاي
+  window.location.href = 'intent://scan#Intent;package=com.manateeworks.barcodescanners;S.browser_fallback_url=https://play.google.com/store/apps/details?id=com.manateeworks.barcodescanners;end';
+};
+// خلي خانة السيريال تقبل اللصق دايما
+document.addEventListener('click', function(){
+  var s=document.getElementById('dSerial');
+  if(s){ s.removeAttribute('readonly'); s.removeAttribute('disabled'); }
+});
+// إصلاح أرشفة اليوم: تاخد التاريخ المختار مش النهاردة بس
+var _origArchiveToday = window.archiveTodayJobs;
+window.archiveTodayJobs = function(){
+  var d = (document.getElementById('archiveDate') && document.getElementById('archiveDate').value) ||
+          (document.getElementById('manualArchiveDate') && document.getElementById('manualArchiveDate').value) ||
+          (typeof archivePageDate!=='undefined' && archivePageDate && archivePageDate!=='__all' ? archivePageDate : '');
+  if(d && typeof archiveJobs==='function') return archiveJobs(d, true);
+  if(typeof _origArchiveToday==='function') return _origArchiveToday();
+};
+</script>
+</body></html>
