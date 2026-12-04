@@ -1066,6 +1066,8 @@ async function getInvTechs(){
   return [...new Set([...fromWh, ...fromJobs])].sort();
 }
 function renderInventoryPage(target){
+   let invEl = document.getElementById("inventoryPage");
+ if(invEl && invEl.classList.contains("hidden") && !target) return;
  let boxes = [];
 if(target) boxes.push(target);
 document.querySelectorAll("#inventoryPage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); });
@@ -1303,6 +1305,8 @@ let archivePageDate = "";
 let archivePageSearch = "";
 let archivePageStatus = "all";
 async function renderArchivePage(target){
+   let archEl = document.getElementById("archivePage");
+ if(archEl && archEl.classList.contains("hidden") && !target) return;
   let boxes = [];
   if(target) boxes.push(target);
   document.querySelectorAll("#archivePage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); });
