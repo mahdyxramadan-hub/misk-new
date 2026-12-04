@@ -124,7 +124,15 @@
     }
     views.refresh();
   }
-   function route(id){
+  // --- التنقل: هو المصدر الوحيد لحفظ الصفحة الحالية ---
+  const VALID_PAGES = ['overview','analytics','all','problem','pending','warehouse','team','archive','settings','create'];
+  function savePage(id){
+    if(!VALID_PAGES.includes(id)) return;
+    try{ localStorage.setItem("misk_last_page", id); }catch(e){}
+  }
+  function route(id){
+    id = VALID_PAGES.includes(id) ? id : 'overview';
+    savePage(id);
     if(!preview && ['team','create'].includes(id) && !userObj?.isAdmin){toast('هذا القسم متاح للمسؤول فقط');return;}
     shell.dataset.view=id; shell.classList.remove('menu-open');
     document.querySelector('.mobile-menu').setAttribute('aria-expanded','false');
@@ -175,7 +183,26 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){shell.classList.remove('menu-open');document.querySelector('.mobile-menu').setAttribute('aria-expanded','false');}});
   function tick(){ $('dashboardClock').textContent=new Date().toLocaleString('en-GB',{weekday:'short',month:'short',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
   tick();setInterval(tick,30000);
-  window.MiskDashboard={refresh(source){if(source){loadState[source]=true;delete loadErrors[source];}refresh();},error(message,source){loadErrors[source]=message;refresh();},show(){shell.classList.remove('hidden');if(!preview){$('profileName').textContent=userObj?.name||userObj?.username||'MISK';$('profileRole').textContent=userObj?.isAdmin?'مسؤول النظام':'فني عمليات';['team'].forEach(id=>{const el=shell.querySelector(`[data-route="${id}"]`);if(el)el.hidden=!userObj?.isAdmin;});}route('overview');refresh();}};
+  // --- show() الجديد: بيفتح الصفحة المحفوظة، مش overview بالعافية ---
+  window.MiskDashboard={
+    refresh(source){ if(source){ loadState[source]=true; delete loadErrors[source]; } refresh(); },
+    error(message,source){ loadErrors[source]=message; refresh(); },
+    show(page){
+      shell.classList.remove('hidden');
+      if(!preview){
+        $('profileName').textContent=userObj?.name||userObj?.username||'MISK';
+        $('profileRole').textContent=userObj?.isAdmin?'مسؤول النظام':'فني عمليات';
+        ['team'].forEach(id=>{const el=shell.querySelector(`[data-route="${id}"]`); if(el) el.hidden=!userObj?.isAdmin;});
+      }
+      let target = page;
+      if(!VALID_PAGES.includes(target)){
+        try{ target = localStorage.getItem("misk_last_page"); }catch(e){ target = null; }
+      }
+      if(!VALID_PAGES.includes(target)) target = 'overview';
+      route(target);
+      refresh();
+    }
+  };
   if(preview)window.MiskDashboard.show();
   if(!preview && $('warehouseList'))new MutationObserver(()=>refresh()).observe($('warehouseList'),{childList:true});
 })();
