@@ -1,5 +1,6 @@
-/* operations.js - الجزء الأول */
-let autoOn = false;
+/* operations.js - الجزء الأول - نسخة مصلحة */
+let autoOn = true;
+let silentSec = 30;
 const SUPABASE_URL = "https://wpbjdxjozibqcoyrmxlc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_EpBDoKSZQ6OMZA3wHKd8vg_9_ocCNnm";
 const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -231,64 +232,13 @@ function renderWarehouse(){
   }
   let prev=document.getElementById("warehousePreview");
   if(prev) prev.innerHTML=mine.slice(0,5).map(w=>`<div style="font-size:12px;line-height:2">${w.serial} - ${w.model||""} - ${w.tech||""} - ${w.date_received||""}</div>`).join("")+(mine.length>5?`<div style="font-size:12px">... و ${mine.length-5} جهاز تاني</div>`:"");
-  let inv = document.getElementById("inventoryPage");
-  if(inv) renderInventoryPage(inv);
-  let wl = document.getElementById("warehouseList");
-  if(wl) renderInventoryPage(wl);
+  renderInventoryPage();
 }
 let warehouseTab='all_pending';
 let warehouseSearch='';
-/* ===== المخزن - نسخة مصلحة ===== */
+/* ===== المخزن - نسخة مصلحة جذريا: بدون MutationObserver ولا force display ===== */
 function renderWarehouseList(){
-  let box=document.getElementById("warehouseList");
-  if(box) renderInventoryPage(box);
-  let inv=document.getElementById("inventoryPage");
-  if(inv) renderInventoryPage(inv);
-  window.__whWant = true;
-  function unhide(){
-    [box, inv].forEach(function(el){
-      if(!el) return;
-      el.classList.remove("hidden");
-      el.removeAttribute("hidden");
-      el.style.setProperty("display", "block", "important");
-      let p = el.parentElement;
-      if(p){
-        p.classList.remove("hidden");
-        p.removeAttribute("hidden");
-        if(p.id !== "workspaceContent") p.style.setProperty("display", "block", "important");
-      }
-    });
-  }
-  unhide();
-  function clearHide(){
-    [box, inv].forEach(function(el){
-      if(!el) return;
-      el.style.removeProperty("display");
-      let p = el.parentElement;
-      if(p) p.style.removeProperty("display");
-    });
-  }
-  if(!window.__whTabListener){
-    window.__whTabListener = true;
-    document.addEventListener("click", function(e){
-      var t = e.target.closest("button, a, div, li");
-      if(!t) return;
-      var txt = t.textContent || "";
-      if(txt.includes("المخزن")){
-        window.__whWant = true;
-        setTimeout(renderWarehouseList, 100);
-      } else if(t.closest("nav, aside, .sidebar, .menu")){
-        window.__whWant = false;
-        clearHide();
-      }
-    });
-  }
-  if(!window.__whObserver){
-    window.__whObserver = new MutationObserver(function(){
-      if(window.__whWant) unhide();
-    });
-    window.__whObserver.observe(document.body, {attributes:true, subtree:true, attributeFilter:["style","class"]});
-  }
+  renderInventoryPage();
 }
 function downloadWarehouseExcel(){
   let source = allWarehouse;
@@ -597,7 +547,7 @@ function chooseRecipient(v){
 }
 function clearRecipientChoice(){ delete recipientMap[currentRecipientJobId]; document.getElementById("recipientModal").style.display="none"; document.getElementById("dRecipientBtn").innerText="المستلم *"; alert("تم مسح المستلم") }
 function openStatusModal(id, cust){
-  currentStatusJobId=id; currentStatusCustomer=cust;
+  /* operations.js - الجزء الثاني - نسخة مصلحة */
   document.getElementById("statusCustomer").innerText=cust;
   document.getElementById("selectedStatusLabel").innerText="";
   document.getElementById("statusComment").value="";
@@ -626,6 +576,7 @@ async function isSerialInWarehouse(serial){
   const { data } = await supabaseClient.from(WAREHOUSE_TABLE).select('serial').eq('serial', serial).maybeSingle();
   return !!data;
 }
+/* saveSerial - دالة واحدة كاملة، مش متقسمة */
 async function saveSerial(id){
   let j=allJobs.find(x=>String(x.id)===String(id)); if(!j) return;
   let serial=cleanSerial(document.getElementById("dSerial").value);
@@ -635,12 +586,6 @@ async function saveSerial(id){
   let rec=j.recipient||recipientMap[id];
   if(!up) return alert("اختار Up / Down الأول");
   if(!rec) return alert("اختار المستلم الأول");
-  
-    /* operations.js - الجزء التاني */
-let autoOn = true;
-let silentSec = 30;
-
-// تكملة saveSerial - من الجزء الأول
   if(!j.photo1) return alert("صور وش الجهاز الأول - اجباري");
   if(!j.photo2) return alert("صور ضهر الجهاز الأول - اجباري");
   if(!j.photo3) return alert("صور الايصال والبطاقة الأول - اجباري");
@@ -1124,13 +1069,14 @@ async function getInvTechs(){
   let fromJobs = allJobs.map(j=> getJobTech(j)).filter(Boolean);
   return [...new Set([...fromWh, ...fromJobs])].sort();
 }
+/* renderInventoryPage - بيرسم في كل أماكن المخزن، مش واحد بس، وبدون force display */
 function renderInventoryPage(target){
-  let allBoxes = document.querySelectorAll("#inventoryPage");
-let box = target || allBoxes[allBoxes.length - 1] || document.getElementById("warehouseList");
-if(!box) return;
-box.classList.remove("hidden");
-box.style.display = "block";
-  if(!box) return;
+  let boxes = [];
+  if(target) boxes.push(target);
+  document.querySelectorAll("#inventoryPage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); });
+  let wl = document.getElementById("warehouseList");
+  if(wl && !boxes.includes(wl)) boxes.push(wl);
+  if(!boxes.length) return;
   let isAdmin = userObj?.isAdmin;
   let myName = String(userObj?.name||"").trim();
   let list = isAdmin ? allWarehouse : allWarehouse.filter(w=> normTechKey(w.tech)===normTechKey(myName));
@@ -1138,7 +1084,6 @@ box.style.display = "block";
   let delivered = list.filter(w=> String(w.customer_phone||"").trim() || String(w.date_install||"").trim());
   let search = (document.getElementById("invSearch")?.value||"").trim().toLowerCase();
   let techF = document.getElementById("invFilterTech")?.value || "";
-  // اعرض الكل مش العهدة بس
   let display = [...list];
   if(search) display = display.filter(w=> String(w.serial||"").toLowerCase().includes(search) || String(w.tech||"").toLowerCase().includes(search));
   if(techF) display = display.filter(w=> normTechKey(w.tech)===normTechKey(techF));
@@ -1150,7 +1095,7 @@ box.style.display = "block";
     <p id="warehouseUploadMsg" style="text-align:center;font-size:13px;margin:6px 0 0"></p>
   </div>` : '';
   let actionsBox = isAdmin ? `<div class="inv-actions"><button class="primary" onclick="openAddSerialModal()">+ إضافة سيريال</button><button class="primary" onclick="openTransferSerialModal()">نقل سيريال</button></div>` : '';
-  box.innerHTML = `
+  let html = `
   <div class="inv-metrics">
     <div class="inv-metric"><strong>${list.length}</strong><small>إجمالي المخزن</small></div>
     <div class="inv-metric"><strong>${inCustody.length}</strong><small>في العهدة</small></div>
@@ -1169,12 +1114,12 @@ box.style.display = "block";
     return `<tr><td>${miskEscape(w.serial)}</td><td>${miskEscape(w.tech||"")}</td><td>${miskEscape(w.model||"")}</td><td>${miskEscape(w.province||"")}</td><td>${isDel ? '<span class="status-badge">تم تركيبه</span>' : '<span class="status-badge success">في العهدة</span>'}</td><td>${miskEscape(w.date_received||"")}</td></tr>`;
   }).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px;color:#a8b4c6">مفيش سيريالات - allWarehouse فاضي</td></tr>'}</tbody></table></div>
   <p id="inventoryCount">إجمالي: ${display.length} سيريال</p>`;
+  boxes.forEach(box=>{ box.innerHTML = html; });
   getInvTechs().then(techs=>{
-    let sel = document.getElementById("invFilterTech");
-    if(sel){
+    document.querySelectorAll("#invFilterTech").forEach(sel=>{
       sel.innerHTML = `<option value="">كل الفنيين</option>` + techs.map(t=>`<option value="${miskEscape(t)}">${miskEscape(t)}</option>`).join('');
       if(techF) sel.value = techF;
-    }
+    });
   });
 }
 function closeInvModal(){ document.getElementById("invModal")?.remove(); }
