@@ -1134,15 +1134,15 @@ function renderInventoryPage(target){
   let delivered = list.filter(w=> String(w.customer_phone||"").trim() || String(w.date_install||"").trim());
   let search = (document.getElementById("invSearch")?.value||"").trim().toLowerCase();
   let techF = document.getElementById("invFilterTech")?.value || "";
-  if(search) inCustody = inCustody.filter(w=> String(w.serial||"").toLowerCase().includes(search) || String(w.tech||"").toLowerCase().includes(search));
-  if(techF) inCustody = inCustody.filter(w=> normTechKey(w.tech)===normTechKey(techF));
+  // اعرض الكل مش العهدة بس
+  let display = [...list];
+  if(search) display = display.filter(w=> String(w.serial||"").toLowerCase().includes(search) || String(w.tech||"").toLowerCase().includes(search));
+  if(techF) display = display.filter(w=> normTechKey(w.tech)===normTechKey(techF));
   let uploadBox = isAdmin ? `
   <div style="background:#eef2ff;border:2px dashed #7c3aed;border-radius:12px;padding:12px;margin-bottom:14px">
     <b>📤 رفع شيت المخزن</b>
-    <p style="margin:6px 0;font-size:13px;color:#555">اختار شيت الأجهزة كامل - هيترفع ويسمع في Supabase على طول</p>
     <input type="file" id="warehouseUploadInput" accept=".xlsx,.xls,.csv" style="width:100%;margin:6px 0">
     <button onclick="uploadWarehouseSheet()" style="width:100%;padding:12px;border-radius:10px;border:0;background:#7c3aed;color:#fff;font-weight:800;cursor:pointer">رفع الشيت الآن</button>
-    <button onclick="downloadWarehouseTemplate()" style="width:100%;padding:10px;border-radius:10px;border:1px solid #7c3aed;background:#fff;color:#7c3aed;font-weight:700;cursor:pointer;margin-top:6px">⬇️ تحميل قالب الشيت</button>
     <p id="warehouseUploadMsg" style="text-align:center;font-size:13px;margin:6px 0 0"></p>
   </div>` : '';
   let actionsBox = isAdmin ? `<div class="inv-actions"><button class="primary" onclick="openAddSerialModal()">+ إضافة سيريال</button><button class="primary" onclick="openTransferSerialModal()">نقل سيريال</button></div>` : '';
@@ -1160,8 +1160,11 @@ function renderInventoryPage(target){
     <select id="invFilterTech" onchange="renderInventoryPage()"><option value="">كل الفنيين</option></select>
   </div>
   <div id="inventoryTableWrap"><table id="inventoryTable"><thead><tr><th>السيريال</th><th>اسم الفني</th><th>الموديل</th><th>المحافظة</th><th>الحالة</th><th>تاريخ الاستلام</th></tr></thead>
-  <tbody>${inCustody.map(w=>`<tr><td>${miskEscape(w.serial)}</td><td>${miskEscape(w.tech||"")}</td><td>${miskEscape(w.model||"")}</td><td>${miskEscape(w.province||"")}</td><td><span class="status-badge success">في العهدة</span></td><td>${miskEscape(w.date_received||"")}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px;color:#a8b4c6">مفيش سيريالات في العهدة</td></tr>'}</tbody></table></div>
-  <p id="inventoryCount">إجمالي: ${inCustody.length} سيريال في العهدة</p>`;
+  <tbody>${display.map(w=>{
+    let isDel = String(w.customer_phone||"").trim() || String(w.date_install||"").trim();
+    return `<tr><td>${miskEscape(w.serial)}</td><td>${miskEscape(w.tech||"")}</td><td>${miskEscape(w.model||"")}</td><td>${miskEscape(w.province||"")}</td><td>${isDel ? '<span class="status-badge">تم تركيبه</span>' : '<span class="status-badge success">في العهدة</span>'}</td><td>${miskEscape(w.date_received||"")}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px;color:#a8b4c6">مفيش سيريالات - allWarehouse فاضي</td></tr>'}</tbody></table></div>
+  <p id="inventoryCount">إجمالي: ${display.length} سيريال</p>`;
   getInvTechs().then(techs=>{
     let sel = document.getElementById("invFilterTech");
     if(sel){
