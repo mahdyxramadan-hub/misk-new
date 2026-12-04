@@ -1,4 +1,5 @@
 /* operations.js - الجزء الأول */
+let autoOn = false;
 const SUPABASE_URL = "https://wpbjdxjozibqcoyrmxlc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_EpBDoKSZQ6OMZA3wHKd8vg_9_ocCNnm";
 const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -1124,8 +1125,11 @@ async function getInvTechs(){
   return [...new Set([...fromWh, ...fromJobs])].sort();
 }
 function renderInventoryPage(target){
-  let box = target || document.getElementById("inventoryPage");
-  if(!box) box = document.getElementById("warehouseList");
+  let allBoxes = document.querySelectorAll("#inventoryPage");
+let box = target || allBoxes[allBoxes.length - 1] || document.getElementById("warehouseList");
+if(!box) return;
+box.classList.remove("hidden");
+box.style.display = "block";
   if(!box) return;
   let isAdmin = userObj?.isAdmin;
   let myName = String(userObj?.name||"").trim();
