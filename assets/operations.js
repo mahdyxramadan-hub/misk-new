@@ -242,6 +242,15 @@ function renderWarehouseList(){
   if(box) renderInventoryPage(box);
   let inv=document.getElementById("inventoryPage");
   if(inv) renderInventoryPage(inv);
+  [box, inv].forEach(function(el){
+    if(!el) return;
+    el.style.display = "block";
+    let anc = el.parentElement;
+    while(anc && anc !== document.body){
+      anc.style.display = "block";
+      anc = anc.parentElement;
+    }
+  });
 }
 function downloadWarehouseExcel(){
   let source = allWarehouse;
