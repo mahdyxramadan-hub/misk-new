@@ -242,32 +242,57 @@ function renderWarehouseList(){
   if(box) renderInventoryPage(box);
   let inv=document.getElementById("inventoryPage");
   if(inv) renderInventoryPage(inv);
-   window.__whWant = true;
-    function unhide(){
+
+  window.__whWant = true;
+
+  function unhide(){
     [box, inv].forEach(function(el){
       if(!el) return;
-      let cur = el;
-      while(cur && cur !== document.body){
-        cur.classList.remove("hidden");
-        cur.removeAttribute("hidden");
-        cur.style.setProperty("display", "block", "important");
-        cur = cur.parentElement;
+      el.classList.remove("hidden");
+      el.removeAttribute("hidden");
+      el.style.setProperty("display", "block", "important");
+      let p = el.parentElement;
+      if(p){
+        p.classList.remove("hidden");
+        p.removeAttribute("hidden");
+        if(p.id !== "workspaceContent") p.style.setProperty("display", "block", "important");
       }
     });
   }
   unhide();
 
-  if(!window.__whTabListener){
-    window.__whTabListener = true;
-    document.addEventListener("click", function(e){
-      var t = e.target.closest("button, a");
-      if(!t) return;
-      var txt = t.textContent || "";
-      if(txt.includes("المخزن")){ window.__whWant = true; setTimeout(renderWarehouseList, 100); }
-      else if(txt.includes("لوحة") || txt.includes("العملاء") || txt.includes("التقارير")){ window.__whWant = false; }
+  function clearHide(){
+    [box, inv].forEach(function(el){
+      if(!el) return;
+      el.style.removeProperty("display");
+      let p = el.parentElement;
+      if(p) p.style.removeProperty("display");
     });
   }
 
+  if(!window.__whTabListener){
+    window.__whTabListener = true;
+    document.addEventListener("click", function(e){
+      var t = e.target.closest("button, a, div, li");
+      if(!t) return;
+      var txt = t.textContent || "";
+      if(txt.includes("المخزن")){
+        window.__whWant = true;
+        setTimeout(renderWarehouseList, 100);
+      } else if(t.closest("nav, aside, .sidebar, .menu")){
+        window.__whWant = false;
+        clearHide();
+      }
+    });
+  }
+
+  if(!window.__whObserver){
+    window.__whObserver = new MutationObserver(function(){
+      if(window.__whWant) unhide();
+    });
+    window.__whObserver.observe(document.body, {attributes:true, subtree:true, attributeFilter:["style","class"]});
+  }
+}
   if(!window.__whObserver){
     window.__whObserver = new MutationObserver(function(){
       if(window.__whWant) unhide();
