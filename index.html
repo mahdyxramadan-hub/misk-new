@@ -16,6 +16,8 @@
   #barcodeModal.open{ display:flex !important; }
   #barcodeReaderBox{ width:100%; max-width:460px; border-radius:16px; overflow:hidden; background:#000; margin:0 auto; }
   #barcodeReaderBox video{ width:100% !important; border-radius:16px; }
+  #confirmBox{ display:none; background:#fff7e6; border:2px solid #ff7a00; border-radius:14px; padding:12px; margin-top:10px; }
+  #confirmBox.show{ display:block !important; }
 </style><script>
   (function(){
     var saved = null;
@@ -165,11 +167,11 @@
 <div id="azkarModal"><div class="box" style="text-align:right;max-height:88vh;overflow-y:auto"><h3 style="margin:0 0 10px">📖 الأذكار وحصن المسلم</h3><div id="azkarFull" style="line-height:2;font-size:15px"></div><button onclick="closeAzkar()" style="background:#333;color:#fff">✖️ اقفل</button></div></div>
 <div id="passModal"><div class="box"><h3 style="margin:0 0 8px">🔐 تريد تغيير الباسورد؟</h3><p style="font-size:14px;line-height:1.7">لو حابب تغير الباسورد بتاعك، اكتب الجديد هنا. لو مش حابب دوس تخطي.</p><input id="newPassInput" type="password" placeholder="الباسورد الجديد"><button onclick="doChangePass()" style="background:#00a651;color:#fff">✅ تغيير الباسورد</button><button onclick="closePassModal()" style="background:#333;color:#fff">⏭️ تخطي - مش عايز أغير</button></div></div>
 
-<div id="barcodeModal"><div style="width:100%;max-width:460px;text-align:center"><h3 style="color:#fff;margin:0 0 6px">📷 امسح الباركود</h3><p style="color:#ccc;font-size:13px;margin:0 0 12px">خلي الموبايل عدل مش مايل، وقرب 7 سم<br><span style="color:#ffcc00;font-size:12px">لو اللايف مش لاقط، صور صورة بالزرار الأزرق، دي اللي بتجيبه</span></p><div id="barcodeReaderBox"></div><p id="barcodeMsg" style="color:#22c55e;font-weight:bold;min-height:22px;margin:10px 0"></p><button onclick="document.getElementById('barcodeFileInput').click()" style="background:#007bff;color:#fff;width:100%;padding:14px;border:0;border-radius:12px;font-weight:bold;font-size:16px">📸 صور الباركود واقراه من صورة - للباركود الصغير</button><input type="file" id="barcodeFileInput" accept="image/*" capture="environment" style="display:none" onchange="scanBarcodeFromPhoto(event)"><button onclick="readSerialTextOCR()" style="background:#ff7a00;color:#fff;width:100%;padding:14px;border:0;border-radius:12px;font-weight:bold;margin-top:8px;font-size:16px">🔤 اقرا الرقم المكتوب تحت الباركود</button><div style="display:flex;gap:8px;margin:10px 0"><button onclick="toggleBarcodeTorch()" style="flex:1;background:#ffcc00;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔦 فلاش</button><button onclick="captureBarcodePhoto()" style="flex:1;background:#fff;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔄 اقرا تاني</button></div><input id="barcodeManual" placeholder="اكتب السيريال يدوي - مثال: 4648545C2A40734" style="width:100%;padding:12px;border-radius:12px;border:0;text-align:center;direction:ltr;font-weight:bold;box-sizing:border-box"><button onclick="useManualBarcode()" style="background:#22c55e;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px;font-weight:bold">✅ استخدم السيريال ده</button><button onclick="closeBarcodeScanner()" style="background:#333;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px">✖️ اقفل من غير سكان</button></div></div>
+<div id="barcodeModal"><div style="width:100%;max-width:460px;text-align:center"><h3 style="color:#fff;margin:0 0 6px">📷 امسح الباركود</h3><p style="color:#ccc;font-size:13px;margin:0 0 12px">خلي الموبايل عدل مش مايل، وقرب 7 سم<br><span style="color:#ffcc00;font-size:12px">هيوريك الرقم الأول، دوس صح لو مظبوط</span></p><div id="barcodeReaderBox"></div><p id="barcodeMsg" style="color:#22c55e;font-weight:bold;min-height:22px;margin:10px 0"></p><div id="confirmBox"><p style="color:#111;margin:0 0 6px;font-weight:bold">الرقم اللي اتقرا:</p><p id="confirmSerial" style="color:#111;font-size:20px;font-weight:900;direction:ltr;margin:0 0 10px;letter-spacing:1px"></p><p style="color:#666;font-size:12px;margin:0 0 10px">قارنه بالرقم المكتوب تحت الباركود على الجهاز</p><div style="display:flex;gap:8px"><button onclick="confirmSerialYes()" style="flex:1;background:#22c55e;color:#fff;padding:12px;border:0;border-radius:12px;font-weight:bold">✅ صح - استخدمه</button><button onclick="confirmSerialNo()" style="flex:1;background:#dc3545;color:#fff;padding:12px;border:0;border-radius:12px;font-weight:bold">❌ غلط - جرب تاني</button></div></div><button onclick="document.getElementById('barcodeFileInput').click()" style="background:#007bff;color:#fff;width:100%;padding:14px;border:0;border-radius:12px;font-weight:bold;font-size:16px">📸 صور الباركود واقراه من صورة</button><input type="file" id="barcodeFileInput" accept="image/*" capture="environment" style="display:none" onchange="scanBarcodeFromPhoto(event)"><div style="display:flex;gap:8px;margin:10px 0"><button onclick="toggleBarcodeTorch()" style="flex:1;background:#ffcc00;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔦 فلاش</button><button onclick="captureBarcodePhoto()" style="flex:1;background:#fff;color:#111;padding:12px;border:0;border-radius:12px;font-weight:bold">🔄 اقرا تاني</button></div><input id="barcodeManual" placeholder="اكتب السيريال يدوي - مثال: 4648545C2A40734" style="width:100%;padding:12px;border-radius:12px;border:0;text-align:center;direction:ltr;font-weight:bold;box-sizing:border-box"><button onclick="useManualBarcode()" style="background:#22c55e;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px;font-weight:bold">✅ استخدم السيريال ده</button><button onclick="closeBarcodeScanner()" style="background:#333;color:#fff;width:100%;padding:12px;border:0;border-radius:12px;margin-top:8px">✖️ اقفل من غير سكان</button></div></div>
 
 <script>
   (function(){ if(window.__miskWasLogged){ document.documentElement.setAttribute('data-auth','app'); try{ document.body.setAttribute('data-auth','app'); }catch(e){} } })();
-</script><script src="assets/vendor/supabase.js"></script><script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script>
+</script><script src="assets/vendor/supabase.js"></script><script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script>
 <script>
 /* ===== صفحة واحدة بس: التفاصيل لوحدها ===== */
 (function(){
@@ -209,15 +211,29 @@
   setInterval(sync, 1000);
   setTimeout(sync, 500);
 })();
-/* ===== سكانر جديد - html5-qrcode - مربع عريض + قراءة من صورة + OCR ===== */
+/* ===== سكانر - قراءة من الشخط بس + تأكيد قبل الكتابة ===== */
 var _hq = null;
 var _hqRunning = false;
 var _hqDone = false;
+var _pendingSerial = '';
+function isValidSerial(txt){
+  txt = (txt||'').trim().toUpperCase();
+  // السيريال الصح: 14 حرف/رقم، وبيبدأ بـ 4 و فيه C و A زي 4648545C2A40734
+  // لو فيه H أو T أو S كتير يبقى دي قراءة OCR غلط، نرفضها
+  if(txt.length !== 14) return false;
+  if(/[^A-Z0-9]/.test(txt)) return false;
+  if(txt.indexOf('HT') !== -1 || txt.indexOf('SNEL') !== -1) return false;
+  // لازم يكون فيه أرقام وحروف
+  if(!/[0-9]/.test(txt) || !/[A-Z]/.test(txt)) return false;
+  return true;
+}
 window.openBarcodeScanner = function(id){
   _hqDone = false;
+  _pendingSerial = '';
   var m = document.getElementById('barcodeModal');
   if(!m) return;
   m.classList.add('open');
+  var cb = document.getElementById('confirmBox'); if(cb) cb.classList.remove('show');
   var msg = document.getElementById('barcodeMsg');
   if(msg) msg.textContent = 'بفتح الكاميرا...';
   if(typeof Html5Qrcode === 'undefined'){
@@ -228,19 +244,16 @@ window.openBarcodeScanner = function(id){
   _hq = new Html5Qrcode("barcodeReaderBox");
   var formats = [];
   try{ formats = [ Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39, Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.UPC_A ]; }catch(e){}
-  // مربع عريض بعرض الشاشة - عشان الباركود العريض ده
   var config = {
     fps: 30,
-    qrbox: function(viewfinderWidth, viewfinderHeight){
-      return { width: Math.floor(viewfinderWidth * 0.92), height: Math.floor(viewfinderHeight * 0.35) };
-    },
+    qrbox: function(w,h){ return { width: Math.floor(w * 0.92), height: Math.floor(h * 0.35) }; },
     aspectRatio: 1.0,
     formatsToSupport: formats,
     experimentalFeatures: { useBarCodeDetectorIfSupported: true },
     videoConstraints: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 }, focusMode: "continuous" }
   };
   _hq.start({ facingMode: "environment" }, config,
-    function(txt){ onBarcodeFound(txt); },
+    function(txt){ onBarcodeRaw(txt); },
     function(err){}
   ).then(function(){
     _hqRunning = true;
@@ -249,19 +262,43 @@ window.openBarcodeScanner = function(id){
     if(msg) msg.textContent = 'اسمح للكاميرا من المتصفح، أو صور بالزرار الأزرق';
   });
 };
-function onBarcodeFound(txt){
+function onBarcodeRaw(txt){
   if(_hqDone) return;
   txt = String(txt||'').trim().replace(/^SN[:\s]*/i,'').toUpperCase();
   if(!txt) return;
+  // لو الرقم مش مظبوط، متكتبوش، ووريك إنه غلط
+  if(!isValidSerial(txt)){
+    var msg = document.getElementById('barcodeMsg');
+    if(msg) msg.textContent = 'قراءة غلط، هحاول تاني... (' + txt + ')';
+    return;
+  }
+  // وقف القراءة ووريك الرقم للتأكيد
   _hqDone = true;
-  var s = document.getElementById('dSerial');
-  if(s){ s.value = txt; s.dispatchEvent(new Event('input', {bubbles:true})); s.dispatchEvent(new Event('change', {bubbles:true})); }
-  var msg = document.getElementById('barcodeMsg');
-  if(msg) msg.textContent = '✅ اتلقط: ' + txt;
+  _pendingSerial = txt;
+  var msg2 = document.getElementById('barcodeMsg');
+  if(msg2) msg2.textContent = 'اتقرا، اتأكد منه تحت:';
+  var cb = document.getElementById('confirmBox');
+  var cs = document.getElementById('confirmSerial');
+  if(cs) cs.textContent = txt;
+  if(cb) cb.classList.add('show');
   try{ navigator.vibrate && navigator.vibrate(150); }catch(e){}
-  setTimeout(closeBarcodeScanner, 600);
+  // وقف الكاميرا عشان الصورة تثبت
+  try{ if(_hq && _hqRunning){ _hq.pause(); } }catch(e){}
 }
-/* قراءة من صورة ثابتة بجودة عالية - دي اللي بتجيب الباركود الصغير والمايل */
+function confirmSerialYes(){
+  if(!_pendingSerial) return;
+  var s = document.getElementById('dSerial');
+  if(s){ s.value = _pendingSerial; s.dispatchEvent(new Event('input', {bubbles:true})); s.dispatchEvent(new Event('change', {bubbles:true})); }
+  closeBarcodeScanner();
+}
+function confirmSerialNo(){
+  _hqDone = false;
+  _pendingSerial = '';
+  var cb = document.getElementById('confirmBox'); if(cb) cb.classList.remove('show');
+  var msg = document.getElementById('barcodeMsg');
+  if(msg) msg.textContent = 'تمام، جرب تاني، قرب أكتر وخلي الموبايل عدل...';
+  try{ if(_hq && _hqRunning){ _hq.resume(); } }catch(e){}
+}
 function scanBarcodeFromPhoto(event){
   var file = event.target.files && event.target.files[0];
   if(!file) return;
@@ -269,58 +306,27 @@ function scanBarcodeFromPhoto(event){
   if(msg) msg.textContent = 'بقرا الصورة... ثانية واحدة';
   var reader = new Html5Qrcode("barcodeReaderBox");
   reader.scanFile(file, true).then(function(txt){
-    onBarcodeFound(txt);
+    onBarcodeRaw(txt);
   }).catch(function(){
-    if(msg) msg.textContent = 'الصورة دي ملقطتش، جرب تقرب أكتر وتخلي الموبايل عدل، أو دوس اقرا الرقم المكتوب';
-    // جرب OCR تلقائي على نفس الصورة
-    readSerialTextOCRFromFile(file);
+    if(msg) msg.textContent = 'الصورة دي ملقطتش، جرب تقرب أكتر وتخلي الموبايل عدل';
   });
   event.target.value = '';
-}
-/* اقرا الرقم المكتوب تحت الباركود SN: ... */
-async function readSerialTextOCR(){
-  var msg = document.getElementById('barcodeMsg');
-  if(msg) msg.textContent = 'بقرا الرقم المكتوب... ثانية واحدة';
-  // خد لقطة من الفيديو اللي شغال
-  var video = document.querySelector('#barcodeReaderBox video');
-  if(!video || !video.videoWidth){ if(msg) msg.textContent='افتح الكاميرا الأول أو صور بالزرار الأزرق'; return; }
-  var canvas = document.createElement('canvas');
-  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-  canvas.getContext('2d').drawImage(video, 0, 0);
-  readSerialTextOCRFromCanvas(canvas);
-}
-async function readSerialTextOCRFromFile(file){
-  var img = new Image();
-  img.onload = function(){
-    var canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
-    canvas.getContext('2d').drawImage(img, 0, 0);
-    readSerialTextOCRFromCanvas(canvas);
-  };
-  img.src = URL.createObjectURL(file);
-}
-async function readSerialTextOCRFromCanvas(canvas){
-  var msg = document.getElementById('barcodeMsg');
-  try{
-    if(typeof Tesseract === 'undefined'){ if(msg) msg.textContent='مكتبة قراءة الحروف متحملتش، اتأكد إن النت شغال'; return; }
-    var res = await Tesseract.recognize(canvas.toDataURL('image/png'), 'eng', { tessedit_char_whitelist: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ' });
-    var txt = (res.data.text||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-    var m = txt.match(/4648[A-Z0-9]{8,14}/) || txt.match(/[A-Z0-9]{12,16}/);
-    if(m){ onBarcodeFound(m[0]); }
-    else if(msg) msg.textContent = 'ملقطش الرقم، قرب أكتر وخلي الرقم المكتوب واضح: ' + txt;
-  }catch(e){ if(msg) msg.textContent='مش قادر أقرا، اكتبه يدوي تحت'; }
 }
 function useManualBarcode(){
   var v = (document.getElementById('barcodeManual').value||'').trim().replace(/^SN[:\s]*/i,'').toUpperCase();
   if(!v){ alert('اكتب السيريال الأول'); return; }
-  onBarcodeFound(v);
+  if(!isValidSerial(v)){
+    if(!confirm('الرقم ده شكله مش مظبوط (' + v + ')\nالصح بيكون 14 حرف زي 4648545C2A40734\nمتأكد عايز تستخدمه؟')) return;
+  }
+  _pendingSerial = v;
+  var s = document.getElementById('dSerial');
+  if(s){ s.value = v; s.dispatchEvent(new Event('input', {bubbles:true})); s.dispatchEvent(new Event('change', {bubbles:true})); }
+  closeBarcodeScanner();
 }
 function toggleBarcodeTorch(){
   try{ if(_hq && _hqRunning) _hq.toggleFlash(); }catch(e){}
 }
 function captureBarcodePhoto(){
-  var msg = document.getElementById('barcodeMsg');
-  if(msg) msg.textContent = 'دوس على الزرار الأزرق وصور صورة، دي اللي بتجيب الباركود الصغير';
   document.getElementById('barcodeFileInput').click();
 }
 function switchBarcodeCamera(){}
@@ -332,6 +338,9 @@ async function closeBarcodeScanner(){
   var box = document.getElementById('barcodeReaderBox'); if(box) box.innerHTML = '';
   var man = document.getElementById('barcodeManual'); if(man) man.value='';
   var msg = document.getElementById('barcodeMsg'); if(msg) msg.textContent='';
+  var cb = document.getElementById('confirmBox'); if(cb) cb.classList.remove('show');
+  _pendingSerial = '';
+  _hqDone = false;
 }
 var _origArchiveToday = window.archiveTodayJobs;
 window.archiveTodayJobs = function(){
