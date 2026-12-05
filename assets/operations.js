@@ -160,6 +160,51 @@ async function saveSerial(id){
     let r2=await supabaseClient.from(TABLE).update(payload).eq("id", id);
     if(r2.error) return alert("خطأ في الحفظ: "+r2.error.message);
   }
+  // حدث البيانات المحلية
+  Object.assign(j, payload, {delivered_date: todayStr()});
+
+  let photosLink = location.origin + location.pathname.replace(/[^\/]*$/, "") + "index.html?photos=" + encodeURIComponent(j.id);
+  let p1 = j.photo1 || j.photo_front || "";
+  let p2 = j.photo2 || j.photo_back || "";
+  let p3 = j.photo3 || j.photo_receipt || "";
+  let txt="تم التسليم ✅\n" + "العميل: "+(j.customer_name||"")+"\n" + "الأوردر: "+(j.order||"")+"\n" + "الأرضي: "+(j.landline||"")+"\n" + "الموبايل: "+(j.mobile||"")+"\n" + "السيريال: "+serial+"\n" + "الجهاز: "+(j.device||"")+"\n" + "الفني: "+getJobTech(j)+"\n" + "المستلم: "+rec+"\n" + "Up / Down: "+up+"\n" + "بتاريخ: "+todayStr()+"\n\n" + "صفحة الصور: " + photosLink;
+  let phone=getFollowerPhone();
+
+  // سجل في المخزن والأرشيف الأول
+  await registerDeliveredInWarehouse(j, serial);
+  await archiveDeliveredJob(j);
+
+  if(!phone){ alert(txt); }
+  else {
+    // 1 - حاول تبعت الصور نفسها مرفقة - ده اللي بيخلي الصور تظهر في واتساب
+    try{
+      let urls = [p1,p2,p3].filter(Boolean);
+      let files = [];
+      for(let i=0;i<urls.length;i++){
+        try{
+          let r = await fetch(urls[i]);
+          let b = await r.blob();
+          files.push(new File([b], "photo_"+(i+1)+".jpg", {type: b.type || "image/jpeg"}));
+        }catch(e){}
+      }
+      if(files.length && navigator.share && navigator.canShare && navigator.canShare({files: files})){
+        await navigator.share({text: txt, files: files});
+        setTimeout(()=>{ alert("تم التسليم - اتسجل في المخزن"); }, 1000);
+        closeDetails();
+        await refreshAfterAction();
+        return;
+      }
+    }catch(e){}
+    // 2 - لو الموبايل مش بيدعم إرفاق الصور، ابعت بالنص واللينك زي الأول
+    let clean=phone.replace(/\D/g,"");
+    if(clean.startsWith("0")) clean="20"+clean.slice(1);
+    if(clean.length===10) clean="20"+clean;
+    window.open("https://wa.me/"+clean+"?text="+encodeURIComponent(txt),"_blank");
+    setTimeout(()=>{ alert("تم التسليم - اتسجل في المخزن"); }, 3000);
+  }
+  closeDetails();
+  await refreshAfterAction();
+}
   Object.assign(j, payload);
   await registerDeliveredInWarehouse(j, serial);
   await refreshAfterAction();
