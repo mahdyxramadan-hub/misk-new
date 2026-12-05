@@ -375,3 +375,52 @@ async function clearTechCustody(){ if(!userObj?.isAdmin) return alert("الأد�
 async function openTransferSerialModal(){ if(!userObj?.isAdmin) return alert("الأدمن بس"); await transferOneSerial(); }
 /* صفحة الفريق */
 async function renderTeamPage(target){ let boxes = []; if(target) boxes.push(target); document.querySelectorAll("#teamPage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); }); if(!boxes.length) return; boxes.forEach(b=>{ b.innerHTML = '<div class="panel"><h2>فريق العمل</h2><p>جارٍ تحميل...</p></div>'; }); let techs = []; try{ let { data, error } = await supabaseClient.from('technicians').select('*').order('name'); if(!error && Array.isArray(data)) techs = data; }catch(e){} let rows = techs.map(t=>{ const name = String(t.name||t.username||'').trim(); const myJobs = (allJobs||[]).filter(j=>normTechKey(getJobTech(j))===normTechKey(name)); const custody = (allWarehouse||[]).filter(w=>normTechKey(w.tech)===normTechKey(name) && !isDeliveredWarehouse(w)).length; return { name, phone: t.phone||'غير مسجل', governorate: String(t.governorate||'غير محدد').trim(), line: (t.line ?? 'غير محدد'), username: t.username||'—', role: getRoleFromDb(t), active: myJobs.filter(j=>j.status!=='تم التسليم').length, done: myJobs.filter(j=>j.status==='تم التسليم').length, problem: myJobs.filter(j=>['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status)).length, total: myJobs.length, custody }; }); rows.sort((a,b)=>a.name.localeCompare(b.name,'ar')); const govs = [...new Set(rows.map(r=>r.governorate))].sort(); const html = `<div class="panel"><h2>فريق العمل - ${rows.length} فني</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input id="teamSearch" placeholder="ابحث باسم الفني أو المحافظة أو الخط" style="flex:1;min-width:200px;padding:10px"><select id="teamGovFilter" style="padding:10px"><option value="">كل المحافظات</option>${govs.map(g=>`<option>${miskEscape(g)}</option>`).join('')}</select><select id="teamRoleFilter" style="padding:10px"><option value="">كل الأدوار</option><option value="tech">فنيين فقط</option><option value="admin">أدمن فقط</option><option value="super_admin">Super Admin</option></select></div><div id="teamCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px"></div></div>`; boxes.forEach(box=>{ box.innerHTML = html; box.classList.remove("hidden"); box.removeAttribute("hidden"); box.style.display = "block"; }); const renderCards = (q='')=>{ const gov = document.getElementById('teamGovFilter')?.value || ''; const role = document.getElementById('teamRoleFilter')?.value || ''; const list = rows.filter(t=>(t.name+t.governorate+String(t.line)+t.phone+t.username).toLowerCase().includes(q.toLowerCase()) && (!gov || t.governorate===gov) && (!role || t.role===role)); document.querySelectorAll('#teamCards').forEach(el=>{ el.innerHTML = list.length ? list.map(t=>`<div class="panel" style="margin:0;cursor:pointer" onclick="openTechDetail('${encodeURIComponent(t.name)}')"><div style="display:flex;justify-content:space-between"><h3 style="margin:0">${miskEscape(t.name)}</h3><span class="status-badge">${miskEscape(t.role)}</span></div><p>📞 <b dir="ltr">${miskEscape(t.phone)}</b></p><p>📍 المحافظة: <b>${miskEscape(t.governorate)}</b></p><p>🗺️ الخط: <b>${miskEscape(String(t.line))}</b></p><p>👤 يوزر: ${miskEscape(t.username)}</p><hr><p>شغل: <b>${t.total}</b> | نشط: <b>${t.active}</b> | اتسلم: <b>${t.done}</b> | مشاكل: <b>${t.problem}</b> | عهدة: <b>${t.custody}</b></p></div>`).join('') : '<p>لا توجد نتائج</p>'; }); }; renderCards(); document.getElementById('teamSearch')?.addEventListener('input', e=>renderCards(e.target.value)); document.getElementById('teamGovFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||'')); document.getElementById('teamRoleFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||'')); }
+
+/* إصلاح صفحة الأرشيف - متضاف في الآخر عشان الصفحة ترجع تشتغل */
+function renderArchivePage(){
+  let box = document.getElementById("archivePage");
+  if(!box) return;
+  if(!archivePageDate) archivePageDate = todayStr();
+  let rows = typeof getArchiveRows === "function" ? getArchiveRows(archivePageDate) : (window.archivedJobs || []);
+  if(archivePageSearch){
+    let q = archivePageSearch.toLowerCase();
+    rows = rows.filter(r => String(r.customer_name||""+r.order||""+r.landline||""+r.serial||"").toLowerCase().includes(q));
+  }
+  if(archivePageStatus && archivePageStatus !== "all"){
+    rows = rows.filter(r => String(r.status||"") === archivePageStatus);
+  }
+  box.classList.remove("hidden");
+  box.style.display = "block";
+  box.innerHTML = `
+  <div style="background:#1a2340;border-radius:16px;padding:16px;color:#fff">
+    <h2 style="margin:0">الأرشيف</h2>
+    <p style="opacity:.8">تقفل اليوم وتصفية الشغل المتأرشف - للأدمن فقط</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+      <input type="date" id="arcDateInput" value="${archivePageDate.split("-").reverse().join("-")}" onchange="archivePageDate = this.value.split('-').reverse().join('-'); renderArchivePage()" style="padding:10px;border-radius:10px;border:0;flex:1">
+      <input id="arcSearchInput" placeholder="ابحث باسم العميل / أوردر / سيريال" value="${miskEscape(archivePageSearch||"")}" oninput="archivePageSearch=this.value; renderArchivePage()" style="padding:10px;border-radius:10px;border:0;flex:2">
+      <select id="arcStatusInput" onchange="archivePageStatus=this.value; renderArchivePage()" style="padding:10px;border-radius:10px;border:0">
+        <option value="all" ${archivePageStatus==="all"?"selected":""}>كل الحالات</option>
+        <option value="تم التسليم" ${archivePageStatus==="تم التسليم"?"selected":""}>تم التسليم</option>
+        <option value="تأجيل" ${archivePageStatus==="تأجيل"?"selected":""}>تأجيل</option>
+        <option value="لم يتم الرد" ${archivePageStatus==="لم يتم الرد"?"selected":""}>لم يتم الرد</option>
+        <option value="رفض الزيارة" ${archivePageStatus==="رفض الزيارة"?"selected":""}>رفض الزيارة</option>
+        <option value="جديد" ${archivePageStatus==="جديد"?"selected":""}>جديد</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button onclick="archiveJobs(false)" style="flex:1;padding:12px;border-radius:10px;border:0;background:#7c3aed;color:#fff;font-weight:800;cursor:pointer">📦 أرشفة اليوم</button>
+      <button onclick="archiveJobs(true)" style="flex:1;padding:12px;border-radius:10px;border:0;background:#22c55e;color:#fff;font-weight:800;cursor:pointer">✅ أرشفة تم التسليم بس</button>
+      <button onclick="exportArchive()" style="flex:1;padding:12px;border-radius:10px;border:0;background:#0ea5e9;color:#fff;font-weight:800;cursor:pointer">⬇️ تحميل الأرشيف</button>
+      <button onclick="downloadEndOfDay()" style="flex:1;padding:12px;border-radius:10px;border:0;background:#f59e0b;color:#fff;font-weight:800;cursor:pointer">📁 إنهاء اليوم ZIP</button>
+    </div>
+    <p style="margin:12px 0 0">إجمالي المعروض: <b>${rows.length}</b> أوردر - بتاريخ: <b>${archivePageDate}</b></p>
+  </div>
+  <div style="background:#fff;border-radius:16px;margin-top:12px;overflow:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr>
+      <th style="padding:10px;text-align:right">العميل</th><th>الأوردر</th><th>الفني</th><th>السيريال</th><th>الحالة</th><th>الكومنت</th>
+    </tr></thead><tbody>
+    ${rows.slice(0,200).map(r=>`<tr style="border-top:1px solid #eee"><td style="padding:10px">${miskEscape(r.customer_name||"")}</td><td>${miskEscape(r.order||"")}</td><td>${miskEscape(getJobTech(r)||"")}</td><td>${miskEscape(r.serial||"")}</td><td>${miskEscape(r.status||"")}</td><td>${miskEscape(r.comment||"")}</td></tr>`).join("") || '<tr><td colspan="6" style="padding:20px;text-align:center">مفيش أرشيف لليوم ده</td></tr>'}
+    </tbody></table>
+  </div>`;
+}
+window.renderArchivePage = renderArchivePage;
