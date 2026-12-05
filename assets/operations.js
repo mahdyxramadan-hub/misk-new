@@ -507,7 +507,12 @@ function __forceArchiveInject(){
   let lastPage = "";
   try{ lastPage = localStorage.getItem("misk_last_page") || ""; }catch(e){}
   let isArchiveView = lastPage === "archive" || document.body.innerText.includes("تقفيل اليوم") || document.body.innerText.includes("الأرشيف");
-  if(!isArchiveView) return;
+  let holder = document.getElementById("__archiveInjectHolder");
+  // لو مش في صفحة الأرشيف، شيل الحاوية خالص عشان متظهرش تحت المهام
+  if(!isArchiveView){
+    if(holder) holder.remove();
+    return;
+  }
   let existing = document.getElementById("archiveList");
   if(existing && existing.children.length > 0 && !existing.innerText.includes("مفيش أرشيف بالفلاتر دي")) return;
   if(!archivedJobs) return;
@@ -515,7 +520,6 @@ function __forceArchiveInject(){
   if(!container) return;
   let target = container;
   if(container.tagName === "MAIN" || container.classList.contains("admin-main") || container.classList.contains("dashboard-main")){
-    let holder = document.getElementById("__archiveInjectHolder");
     if(!holder){
       holder = document.createElement("div");
       holder.id = "__archiveInjectHolder";
@@ -526,6 +530,3 @@ function __forceArchiveInject(){
   }
   try{ renderArchivePage(target); }catch(e){ console.log("archive inject error", e); }
 }
-setInterval(__forceArchiveInject, 1000);
-let __oldLoadArchive = loadArchive;
-loadArchive = async function(){ let r = await __oldLoadArchive(); setTimeout(__forceArchiveInject, 500); return r; };
