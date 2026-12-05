@@ -58,8 +58,25 @@ function renderWarehouse(){ let mine=myWarehouse(); let delivered=allWarehouse.f
 function downloadWarehouseExcel(){ if(!allWarehouse.length) return alert("مفيش داتا في المخزن"); let rows = allWarehouse.map(w=>({ السيريال: w.serial||"", الفني: w.tech||"", الموديل: w.model||"", المحافظة: w.province||"", الحالة: (String(w.customer_phone||"").trim() || String(w.date_install||"").trim()) ? "تم تركيبه" : "لم يتم تركيبه", اسم_العميل: w.customer_name||"", رقم_العميل: w.customer_phone||"", تاريخ_الاستلام: w.date_received||"", تاريخ_التركيب: w.date_install||"" })); let ws=XLSX.utils.json_to_sheet(rows); let wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "المخزن"); XLSX.writeFile(wb, `المخزن-${todayStr()}.xlsx`); }
 function getWarehouseCol(row, names){ if(Array.isArray(row)) return ""; for(let n of names){ if(row[n]!==undefined && row[n]!=="") return row[n]; } for(let k of Object.keys(row||{})){ let kl=String(k).toLowerCase(); for(let n of names){ if(kl.includes(String(n).toLowerCase())) return row[k]; } } return ""; }
 function parseWarehouseRowsFromSheet(wb, fileName){ let fileProv = (fileName||"").replace(/\.xlsx?|\.csv/gi,"").trim(); let rowsMap = new Map(); wb.SheetNames.forEach(sn=>{ let ws=wb.Sheets[sn]; let arr=XLSX.utils.sheet_to_json(ws,{header:1,defval:""}); if(!arr.length) return; let header = arr[0].map(h=> String(h||"").trim().toLowerCase()); let hasHeader = header.some(h=> h.includes("serial") || h.includes("سيريال") || h.includes("sn") || h.includes("الفني") || h.includes("tech")); let prov = (/^sheet\d*$/i.test(sn) || sn==="Sheet1") ? fileProv : sn; arr.forEach((r,i)=>{ if(i===0) return; let serial="", dateR="", dateI="", phone="", model="", tech="", comment=""; if(hasHeader){ let obj={}; arr[0].forEach((h,idx)=>{ obj[String(h||"").trim()] = r[idx]; }); serial = cleanSerial(getWarehouseCol(obj, ["serial","Serial","السيريال","سيريال","Serial Number","SN","sn"])); model = String(getWarehouseCol(obj, ["model","Model","الموديل","موديل","الجهاز","device"])||"").trim(); tech = String(getWarehouseCol(obj, ["tech","Tech","الفني","اسم الفني","technician"])||"").trim(); prov = String(getWarehouseCol(obj, ["province","branch","Branch","الفرع","المحافظة","governorate"])||prov).trim(); dateR = parseSheetDate(getWarehouseCol(obj, ["date_received","date","تاريخ الاستلام","تاريخ","dateReceived"])); dateI = parseSheetDate(getWarehouseCol(obj, ["date_install","تاريخ التركيب","تاريخ التسليم"])); phone = String(getWarehouseCol(obj, ["customer_phone","phone","رقم العميل","الأرضي"])||"").trim(); comment = String(getWarehouseCol(obj, ["comment","ملاحظات","notes","note"])||"").trim(); } else { serial = cleanSerial(r[2]); if(!serial) return; dateR = parseSheetDate(r[1]); dateI = parseSheetDate(r[3]); phone = String(r[4]||"").trim(); model = String(r[5]||"").trim(); tech = String(r[6]||"").trim(); comment = String(r[7]||"").trim(); } if(!serial) return; rowsMap.set(serial, { sn:String(r[0]||""), date_received:dateR||todayStr(), serial, date_install:dateI, customer_phone:phone, model, tech, comment, province:prov, status: dateI ? "تم التسليم" : "في العهدة" }); }); }); return [...rowsMap.values()]; }
-async function registerDeliveredInWarehouse(job, serial){ if(!serial) return; let clean=cleanSerial(serial); let {data:ex}=await supabaseClient.from(WAREHOUSE_TABLE).select("*").eq("serial", clean).maybeSingle(); let payload={ serial:clean, model:job.device||ex?.model||"", tech: getJobTech(job)||ex?.tech||userObj.name, customer_phone: job.landline||job.mobile||ex?.customer_phone||"", customer_name: job.customer_name||ex?.customer_name||"", date_install: todayStr(), date_received: ex?.date_received||todayStr(), comment: (ex?.comment||"")+" | تم التسليم يوم "+todayStr()+" - أوردر "+(job.order||""), status:"تم التسليم", province: ex?.province||"" }; if(ex) await supabaseClient.from(WAREHOUSE_TABLE).update(payload).eq("id", ex.id); else await supabaseClient.from(WAREHOUSE_TABLE).insert(payload); }
-
+async function registerDeliveredInWarehouse(job, serial){
+  if(!serial) return;
+  let clean = cleanSerial(serial);
+  let {data:ex} = await supabaseClient.from(WAREHOUSE_TABLE).select("*").eq("serial", clean).maybeSingle();
+  if(!ex){
+    alert("تنبيه: السيريال "+clean+" مش موجود في المخزون.");
+    return;
+  }
+  let payload = {
+    customer_phone: job.landline || job.mobile || ex.customer_phone || "",
+    date_install: todayStr(),
+    status: "تم التسليم",
+    comment: (ex.comment||"") + " | تم التسليم يوم " + todayStr() + " - أوردر " + (job.order||"") + " - عميل: " + (job.customer_name||"")
+  };
+  let {error} = await supabaseClient.from(WAREHOUSE_TABLE).update(payload).eq("id", ex.id);
+  if(error){
+    alert("الأوردر اتحفظ، بس المخزون متحذثش! خطأ: " + error.message);
+  }
+}
 /* المهام */
 function loadJobs(){ if(jobsRequest) return jobsRequest; jobsRequest=(async()=>{ try { let data = await getAllJobs(); data.sort((a,b)=> new Date(b.created_at)-new Date(a.created_at)); allJobs=data||[]; renderJobs(); window.MiskDashboard?.refresh("jobs"); } catch(error) { window.MiskDashboard?.error("تعذر تحديث المهام", "jobs"); } })().finally(()=>{jobsRequest=null;}); return jobsRequest; }
 async function loadTechNames(){ let {data}=await supabaseClient.from("technicians").select("*").order("name"); cachedTechNames=(data||[]).filter(t=> getRoleFromDb(t)==="tech").map(t=>techDisplayName(t)).filter(n=> n); let sel=document.getElementById("a_tech"); if(sel){sel.replaceChildren(new Option('اختر اسم الفني',''),...cachedTechNames.map(n=>new Option(n,n)));} }
