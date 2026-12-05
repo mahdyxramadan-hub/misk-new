@@ -494,3 +494,36 @@ async function downloadDayArchiveWithPhotos(dateStr){
   a.download = "ارشيف-بالصور-" + date + ".xlsx"; a.click();
   if(msgEl) msgEl.innerText = "تم تحميل " + dayJobs.length + " أوردر بالصور";
 }
+/* ===== حقن تلقائي لصفحة الأرشيف في الـ Dashboard - حل نهائي ===== */
+function __forceArchiveInject(){
+  // لو احنا مش في صفحة الأرشيف، متعملش حاجة
+  let isArchiveView = document.body.innerText.includes("تقفيل اليوم");
+  if(!isArchiveView) return;
+  // لو الكروت اترسمت خلاص، متعيدش
+  if(document.getElementById("archiveList") && document.getElementById("archiveList").children.length > 0) return;
+
+  // 1. دور على حاوية الـ Dashboard
+  let container = document.querySelector("[data-page='archive'], #archivePage, .archive-workspace, main, .dashboard-main, #dashboardContent, .admin-main");
+  if(!container) return;
+
+  // 2. لو الحاوية دي هي الـ main الكبير، اعمل div جديد جوه آخره
+  let target = container;
+  if(container.tagName === "MAIN" || container.classList.contains("admin-main") || container.classList.contains("dashboard-main")){
+    let holder = document.getElementById("__archiveInjectHolder");
+    if(!holder){
+      holder = document.createElement("div");
+      holder.id = "__archiveInjectHolder";
+      holder.style.cssText = "padding:12px;direction:rtl";
+      container.appendChild(holder);
+    }
+    target = holder;
+  }
+
+  // 3. ارسم جواه
+  try{ renderArchivePage(target); }catch(e){ console.log("archive inject error", e); }
+}
+// شغلها كل ثانية، أول ما تفتح صفحة الأرشيف هتترسم لوحدها
+setInterval(__forceArchiveInject, 1000);
+// وشغلها كمان أول ما الأرشيف يتحمل
+let __oldLoadArchive = loadArchive;
+loadArchive = async function(){ let r = await __oldLoadArchive(); setTimeout(__forceArchiveInject, 500); return r; };
