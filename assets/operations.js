@@ -164,8 +164,11 @@ async function saveSerial(id){
   await registerDeliveredInWarehouse(j, serial);
   await refreshAfterAction();
   closeDetails();
-  let photosLink = location.origin + location.pathname.replace(/[^\/]*$/, "") + "index.html?photos=" + encodeURIComponent(j.id);
-  let txt="تم التسليم ✅\n" + "العميل: "+(j.customer_name||"")+"\n" + "الأوردر: "+(j.order||"")+"\n" + "الأرضي: "+(j.landline||"")+"\n" + "الموبايل: "+(j.mobile||"")+"\n" + "السيريال: "+serial+"\n" + "الجهاز: "+(j.device||"")+"\n" + "الفني: "+getJobTech(j)+"\n" + "المستلم: "+rec+"\n" + "Up / Down: "+up+"\n" + "بتاريخ: "+todayStr()+"\n\n" + "الصور: " + photosLink;
+   let photosLink = location.origin + location.pathname.replace(/[^\/]*$/, "") + "index.html?photos=" + encodeURIComponent(j.id);
+  let p1 = j.photo1 || j.photo_front || "";
+  let p2 = j.photo2 || j.photo_back || "";
+  let p3 = j.photo3 || j.photo_receipt || "";
+  let txt="تم التسليم ✅\n" + "العميل: "+(j.customer_name||"")+"\n" + "الأوردر: "+(j.order||"")+"\n" + "الأرضي: "+(j.landline||"")+"\n" + "الموبايل: "+(j.mobile||"")+"\n" + "السيريال: "+serial+"\n" + "الجهاز: "+(j.device||"")+"\n" + "الفني: "+getJobTech(j)+"\n" + "المستلم: "+rec+"\n" + "Up / Down: "+up+"\n" + "بتاريخ: "+todayStr()+"\n\n" + "الصور:\n" + p1 + "\n" + p2 + "\n" + p3 + "\n\n" + "صفحة الصور: " + photosLink;
   let phone=getFollowerPhone();
   if(!phone){ alert(txt); }
   else {
