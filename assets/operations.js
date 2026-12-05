@@ -104,7 +104,6 @@ async function uploadSheetFast(){
   let sheetDate = getJobsSheetDate();
   let fileName = files[0].name;
 
-  // اقرأ الشيت الأول
   let allToCheck = [];
   for(let f of files){
     let buf=await f.arrayBuffer();
@@ -114,35 +113,48 @@ async function uploadSheetFast(){
   if(!allToCheck.length) return alert("الشيت فاضي");
   let orders = [...new Set(allToCheck.map(x=> String(x.order)))].sort();
   let ordersHash = orders.join(",");
+  let ordersSet = new Set(orders);
 
-  // === هنا المنع الحقيقي - قبل أي تأكيد رفع ===
-  // 1) نفس اسم الملف + نفس التاريخ
+  // === 1. نفس الملف اترفع قبل كده - من غير ما نبص على التاريخ خالص ===
   let {data: byName} = await supabaseClient.from("sheet_uploads")
-    .select("*").eq("file_name", fileName).eq("sheet_date", sheetDate).limit(1);
-
+    .select("*").eq("file_name", fileName).limit(1);
   if(byName && byName.length){
-    return alert(`⛔ ممنوع - الشيت ده اترفع قبل كده!\n\nالملف: ${byName[0].file_name}\nالتاريخ: ${byName[0].sheet_date}\nعدد الأوردرات: ${byName[0].orders_count}\n\nمش هيترفع تاني.`);
+    return alert(`⛔ ممنوع - الملف ده اترفع قبل كده!\n\nالملف: ${byName[0].file_name}\nاترفع بتاريخ شيت: ${byName[0].sheet_date}\nوانت بتحاول ترفعه دلوقتي بتاريخ: ${sheetDate}\nعدد الأوردرات: ${byName[0].orders_count}\n\nتغيير التاريخ مش هيفيد - البيانات هي هي.`);
   }
 
-  // 2) نفس المحتوى حتى لو غيرت اسم الملف
+  // === 2. نفس البيانات حتى لو غيرت الاسم والتاريخ ===
   let {data: byHash} = await supabaseClient.from("sheet_uploads")
-    .select("*").eq("orders_hash", ordersHash).eq("sheet_date", sheetDate).limit(1);
-
+    .select("*").eq("orders_hash", ordersHash).limit(1);
   if(byHash && byHash.length){
-    return alert(`⛔ ممنوع - نفس الشيت بس باسم مختلف!\n\nاترفع قبل كده باسم: ${byHash[0].file_name}\nوانت بتحاول ترفعه دلوقتي باسم: ${fileName}\nالتاريخ: ${sheetDate}\n\nمش هيترفع تاني.`);
+    return alert(`⛔ ممنوع - نفس البيانات اترفعت قبل كده!\n\nاترفع قبل كده باسم: ${byHash[0].file_name}\nبتاريخ: ${byHash[0].sheet_date}\nوانت بتحاول ترفعه باسم: ${fileName}\nبتاريخ: ${sheetDate}\n\nمش هيترفع تاني.`);
   }
 
-  // 3) أوردرات متأرشفة
-  let archivedOrders = new Set();
+  // === 3. مقارنة التشابه - دي اللي انت طلبتها: 90% فأكتر = مكرر ===
+  // بنشوف الأوردرات دي موجودة في الشغل أو الأرشيف بأي تاريخ؟
+  let foundInJobs = new Set();
+  let foundInArchive = new Set();
   for(let i=0;i<orders.length;i+=500){
-    let {data} = await supabaseClient.from(ARCHIVE_TABLE).select("order,archive_date").in("order", orders.slice(i,i+500)).limit(10000);
-    (data||[]).forEach(x=> archivedOrders.add(String(x.order)));
+    let chunk = orders.slice(i,i+500);
+    let {data: j} = await supabaseClient.from(TABLE).select("order").in("order", chunk).limit(10000);
+    (j||[]).forEach(x=> foundInJobs.add(String(x.order)));
+    let {data: a} = await supabaseClient.from(ARCHIVE_TABLE).select("order").in("order", chunk).limit(10000);
+    (a||[]).forEach(x=> foundInArchive.add(String(x.order)));
   }
-  if(archivedOrders.size){
-    if(!confirm(`⛔ فيه ${archivedOrders.size} أوردر متأرشف قبل كده - هنخطيهم ونكمل؟`)) return;
+  let allFound = new Set([...foundInJobs, ...foundInArchive]);
+  let overlap = Math.round((allFound.size / orders.length) * 100);
+  let newOnes = orders.length - allFound.size;
+
+  // لو متأرشف وجي ترفعه تاني -> هيلاقي 100% في الأرشيف -> هيتوقف هنا
+  if(overlap >= 90){
+    return alert(`⛔ ممنوع - الشيت ده متكرر بنسبة ${overlap}%\n\nمن أصل ${orders.length} أوردر:\n- موجود في الشغل: ${foundInJobs.size}\n- موجود في الأرشيف: ${foundInArchive.size}\n- الجديد بس: ${newOnes} أوردر\n\nلو عايز ترفع الجديد بس، ارفع شيت فيه الجديد بس، أو امسح الشغل القديم الأول.`);
   }
 
-  if(!confirm(`هترفع شيت بتاريخ: ${sheetDate}\nالملف: ${fileName}\nعدد الأوردرات: ${allToCheck.length}`)) return;
+  // لو التشابه أقل من 90% -> هنكمل بس هنرفع الجديد بس
+  if(overlap > 0){
+    if(!confirm(`تنبيه: فيه ${overlap}% من الشيت ده موجود قبل كده (${allFound.size} من ${orders.length})\nالجديد بس: ${newOnes} أوردر\n\nتكمل ونرفع الجديد بس؟`)) return;
+  }
+
+  if(!confirm(`هترفع شيت بتاريخ: ${sheetDate}\nالملف: ${fileName}\nعدد الأوردرات: ${allToCheck.length}\nالجديد منهم: ${newOnes}`)) return;
 
   autoOn = false;
   let msgEl = document.getElementById("uploadMsg");
@@ -150,23 +162,22 @@ async function uploadSheetFast(){
   let prog = document.getElementById("prog");
   let progBar = document.getElementById("progBar");
   if(prog) prog.style.display="block";
-  let total=0, skipped=0, skippedArchive=0;
+  let total=0, skipped=0;
   try{
+    let toInsert = allToCheck.filter(x=> !allFound.has(String(x.order)));
+    // لو فيه أوردر مكرر بنفس التاريخ في الشغل الحالي، تخطاه برضه
     let exSet = new Set();
     for(let i=0;i<orders.length;i+=500){
       let {data:ex} = await supabaseClient.from(TABLE).select("order,date").in("order", orders.slice(i,i+500));
       (ex||[]).forEach(x=> exSet.add(String(x.order)+"|"+String(x.date||"")));
     }
-    let toInsert = [];
-    for(let x of allToCheck){
-      if(archivedOrders.has(String(x.order))) skippedArchive++;
-      else if(exSet.has(String(x.order)+"|"+sheetDate)) skipped++;
-      else toInsert.push(x);
-    }
+    toInsert = toInsert.filter(x=> !exSet.has(String(x.order)+"|"+sheetDate));
+    skipped = allToCheck.length - toInsert.length;
+
     if(!toInsert.length){
       if(prog) prog.style.display="none";
       autoOn = true;
-      return alert(`الشيت ده كله مكرر - مفيش حاجة جديدة\nمكرر: ${skipped} - متأرشف: ${skippedArchive}`);
+      return alert(`مفيش جديد يترفع - كله مكرر`);
     }
     for(let i=0;i<toInsert.length;i+=500){
       let chunk = toInsert.slice(i, i+500);
@@ -183,7 +194,6 @@ async function uploadSheetFast(){
       if(progBar) progBar.style.width = Math.round(((i+chunk.length)/Math.max(1,toInsert.length))*100)+"%";
       if(msgEl) msgEl.innerText=`جاري... تم رفع ${total}`;
     }
-    // سجل إن الشيت ده اترفع
     await supabaseClient.from("sheet_uploads").insert([{
       file_name: fileName,
       sheet_date: sheetDate,
@@ -194,7 +204,7 @@ async function uploadSheetFast(){
   }catch(e){ alert("خطأ في الرفع: "+e.message); }
   if(prog) prog.style.display="none";
   if(progBar) progBar.style.width="0%";
-  if(msgEl) msgEl.innerText=`تم رفع ${total} - وتخطينا ${skipped} مكرر - و ${skippedArchive} متأرشف`;
+  if(msgEl) msgEl.innerText=`تم رفع ${total} جديد - وتخطينا ${skipped} مكرر`;
   autoOn = true;
   let inp=document.getElementById("sheetInput");
   if(inp) inp.value="";
