@@ -415,11 +415,11 @@ function renderArchivePage(){
     </div>
     <p style="margin:12px 0 0">إجمالي المعروض: <b>${rows.length}</b> أوردر - بتاريخ: <b>${archivePageDate}</b></p>
   </div>
-  <div style="background:#fff;border-radius:16px;margin-top:12px;overflow:auto">
-    <table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr>
+  <div style="background:#16203a;border-radius:16px;margin-top:12px;overflow:auto;color:#fff;border:1px solid #2a3a65">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;color:#fff">
       <th style="padding:10px;text-align:right">العميل</th><th>الأوردر</th><th>الفني</th><th>السيريال</th><th>الحالة</th><th>الكومنت</th>
     </tr></thead><tbody>
-    ${rows.slice(0,200).map(r=>`<tr style="border-top:1px solid #eee"><td style="padding:10px">${miskEscape(r.customer_name||"")}</td><td>${miskEscape(r.order||"")}</td><td>${miskEscape(getJobTech(r)||"")}</td><td>${miskEscape(r.serial||"")}</td><td>${miskEscape(r.status||"")}</td><td>${miskEscape(r.comment||"")}</td></tr>`).join("") || '<tr><td colspan="6" style="padding:20px;text-align:center">مفيش أرشيف لليوم ده</td></tr>'}
+    ${rows.slice(0,200).map(r=>`<tr style="border-top:1px solid #2a3a65"><td style="padding:10px">${miskEscape(r.customer_name||"")}</td><td>${miskEscape(r.order||"")}</td><td>${miskEscape(getJobTech(r)||"")}</td><td>${miskEscape(r.serial||"")}</td><td>${miskEscape(r.status||"")}</td><td>${miskEscape(r.comment||"")}</td></tr>`).join("") || '<tr><td colspan="6" style="padding:20px;text-align:center">مفيش أرشيف لليوم ده</td></tr>'}
     </tbody></table>
   </div>`;
 }
