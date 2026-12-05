@@ -375,3 +375,66 @@ async function clearTechCustody(){ if(!userObj?.isAdmin) return alert("الأد�
 async function openTransferSerialModal(){ if(!userObj?.isAdmin) return alert("الأدمن بس"); await transferOneSerial(); }
 /* صفحة الفريق */
 async function renderTeamPage(target){ let boxes = []; if(target) boxes.push(target); document.querySelectorAll("#teamPage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); }); if(!boxes.length) return; boxes.forEach(b=>{ b.innerHTML = '<div class="panel"><h2>فريق العمل</h2><p>جارٍ تحميل...</p></div>'; }); let techs = []; try{ let { data, error } = await supabaseClient.from('technicians').select('*').order('name'); if(!error && Array.isArray(data)) techs = data; }catch(e){} let rows = techs.map(t=>{ const name = String(t.name||t.username||'').trim(); const myJobs = (allJobs||[]).filter(j=>normTechKey(getJobTech(j))===normTechKey(name)); const custody = (allWarehouse||[]).filter(w=>normTechKey(w.tech)===normTechKey(name) && !isDeliveredWarehouse(w)).length; return { name, phone: t.phone||'غير مسجل', governorate: String(t.governorate||'غير محدد').trim(), line: (t.line ?? 'غير محدد'), username: t.username||'—', role: getRoleFromDb(t), active: myJobs.filter(j=>j.status!=='تم التسليم').length, done: myJobs.filter(j=>j.status==='تم التسليم').length, problem: myJobs.filter(j=>['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status)).length, total: myJobs.length, custody }; }); rows.sort((a,b)=>a.name.localeCompare(b.name,'ar')); const govs = [...new Set(rows.map(r=>r.governorate))].sort(); const html = `<div class="panel"><h2>فريق العمل - ${rows.length} فني</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input id="teamSearch" placeholder="ابحث باسم الفني أو المحافظة أو الخط" style="flex:1;min-width:200px;padding:10px"><select id="teamGovFilter" style="padding:10px"><option value="">كل المحافظات</option>${govs.map(g=>`<option>${miskEscape(g)}</option>`).join('')}</select><select id="teamRoleFilter" style="padding:10px"><option value="">كل الأدوار</option><option value="tech">فنيين فقط</option><option value="admin">أدمن فقط</option><option value="super_admin">Super Admin</option></select></div><div id="teamCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px"></div></div>`; boxes.forEach(box=>{ box.innerHTML = html; box.classList.remove("hidden"); box.removeAttribute("hidden"); box.style.display = "block"; }); const renderCards = (q='')=>{ const gov = document.getElementById('teamGovFilter')?.value || ''; const role = document.getElementById('teamRoleFilter')?.value || ''; const list = rows.filter(t=>(t.name+t.governorate+String(t.line)+t.phone+t.username).toLowerCase().includes(q.toLowerCase()) && (!gov || t.governorate===gov) && (!role || t.role===role)); document.querySelectorAll('#teamCards').forEach(el=>{ el.innerHTML = list.length ? list.map(t=>`<div class="panel" style="margin:0;cursor:pointer" onclick="openTechDetail('${encodeURIComponent(t.name)}')"><div style="display:flex;justify-content:space-between"><h3 style="margin:0">${miskEscape(t.name)}</h3><span class="status-badge">${miskEscape(t.role)}</span></div><p>📞 <b dir="ltr">${miskEscape(t.phone)}</b></p><p>📍 المحافظة: <b>${miskEscape(t.governorate)}</b></p><p>🗺️ الخط: <b>${miskEscape(String(t.line))}</b></p><p>👤 يوزر: ${miskEscape(t.username)}</p><hr><p>شغل: <b>${t.total}</b> | نشط: <b>${t.active}</b> | اتسلم: <b>${t.done}</b> | مشاكل: <b>${t.problem}</b> | عهدة: <b>${t.custody}</b></p></div>`).join('') : '<p>لا توجد نتائج</p>'; }); }; renderCards(); document.getElementById('teamSearch')?.addEventListener('input', e=>renderCards(e.target.value)); document.getElementById('teamGovFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||'')); document.getElementById('teamRoleFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||'')); }
+
+/* صفحة الأرشيف - إضافة ناقصة */
+function renderArchivePage(){
+  let box = document.getElementById("archivePage");
+  if(!box) return;
+  let list = document.getElementById("archiveList");
+  if(!list) list = box;
+  let rows = getArchiveRows();
+  let html = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <input type="date" id="archiveDateInput" value="${archivePageDate && archivePageDate !== "__all" ? archivePageDate.split("-").reverse().join("-") : ""}" onchange="archivePageDate = isoToDisplay(this.value); renderArchivePage()" style="padding:10px">
+    <button class="btn" onclick="archivePageDate='__all'; renderArchivePage()">كل الأرشيف</button>
+    <button class="btn" onclick="archiveJobs(true)">📥 أرشيف المسلم بس</button>
+    <button class="btn" onclick="archiveTodayJobs()">📥 أرشيف الكل وفضي المهام</button>
+    <button class="btn" onclick="downloadDayArchiveWithPhotos(isoToDisplay(document.getElementById('archiveDateInput').value))">📥 تحميل أرشيف اليوم بالصور</button>
+    <button class="btn" onclick="exportArchive()">⬇ تصدير أرشيف اكسيل</button>
+  </div><p id="archiveMsg">الأرشيف: ${rows.length} أوردر</p>`;
+  html += rows.slice(0,100).map(j => `<div class="card">${miskEscape(j.customer_name||"")} - ${miskEscape(j.order||"")} - ${miskEscape(j.status||"")} - ${miskEscape(j.archive_date||"")}</div>`).join("") || "<p>مفيش أرشيف لليوم ده</p>";
+  list.innerHTML = html;
+}
+
+async function downloadDayArchiveWithPhotos(dateStr){
+  if(!dateStr) dateStr = todayStr();
+  let dayJobs = (archivedJobs||[]).filter(j => (j.archive_date || "") === dateStr);
+  if(!dayJobs.length) dayJobs = (allJobs||[]).filter(j => (j.delivered_date || j.date || "") === dateStr);
+  if(!dayJobs.length) return alert("مفيش أوردرات في اليوم ده: " + dateStr);
+  document.getElementById("archiveMsg").innerText = "جاري تجهيز " + dayJobs.length + " أوردر بالصور...";
+  let wb = new ExcelJS.Workbook();
+  let ws = wb.addWorksheet("ارشيف " + dateStr);
+  ws.columns = [
+    { header: "العميل", key: "customer", width: 25 },
+    { header: "الأوردر", key: "order", width: 18 },
+    { header: "الأرضي", key: "landline", width: 18 },
+    { header: "الموبايل", key: "mobile", width: 18 },
+    { header: "السيريال", key: "serial", width: 20 },
+    { header: "الجهاز", key: "device", width: 15 },
+    { header: "الفني", key: "tech", width: 20 },
+    { header: "المستلم", key: "recipient", width: 15 },
+    { header: "Up/Down", key: "updown", width: 12 },
+    { header: "الحالة", key: "status", width: 15 },
+    { header: "التاريخ", key: "date", width: 15 },
+    { header: "وش الجهاز", key: "p1", width: 25 },
+    { header: "ضهر الجهاز", key: "p2", width: 25 },
+    { header: "الايصال والبطاقة", key: "p3", width: 25 },
+  ];
+  for(let j of dayJobs){
+    let row = ws.addRow({ customer: j.customer_name||"", order: j.order||"", landline: j.landline||"", mobile: j.mobile||"", serial: j.serial||"", device: j.device||"", tech: getJobTech(j), recipient: j.recipient||"", updown: j.up_down||"", status: j.status||"", date: j.archive_date||j.delivered_date||j.date||"", p1:"", p2:"", p3:"" });
+    let photos = [j.photo_front||j.photo1||"", j.photo_back||j.photo2||"", j.photo_receipt||j.photo3||""];
+    for(let k=0;k<3;k++){
+      if(!photos[k]) continue;
+      try{
+        let res = await fetch(photos[k]); let buf = await res.arrayBuffer();
+        let imgId = wb.addImage({ buffer: buf, extension: "jpeg" });
+        ws.addImage(imgId, { tl: { col: 11+k, row: row.number-1 }, ext: { width: 150, height: 150 } });
+        ws.getRow(row.number).height = 115;
+      }catch(e){}
+    }
+  }
+  let buf = await wb.xlsx.writeBuffer();
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([buf], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  a.download = "ارشيف-بالصور-" + dateStr + ".xlsx"; a.click();
+  document.getElementById("archiveMsg").innerText = "تم تحميل " + dayJobs.length + " أوردر بالصور";
+}
