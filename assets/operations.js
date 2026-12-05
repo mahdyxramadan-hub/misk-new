@@ -1084,16 +1084,30 @@ let archivePageDate = "";
 let archivePageSearch = "";
 let archivePageStatus = "all";
 async function renderArchivePage(target){
-   let archEl = document.getElementById("archivePage");
- if(archEl && archEl.classList.contains("hidden") && !target) return;
+  /* FIX 1: لو انت بتكتب دلوقتي - مترسمش فوقك خالص */
+  let _activeNow = document.activeElement;
+  if(_activeNow && (_activeNow.id==="archivePageSearchInput" || _activeNow.id==="archiveCloseDate" || _activeNow.id==="archivePageDateSel" || _activeNow.id==="archivePageStatusSel")){
+    if(_activeNow.id==="archivePageSearchInput") archivePageSearch = _activeNow.value;
+    if(_activeNow.id==="archiveCloseDate" && _activeNow.value) window._archiveCloseVal = _activeNow.value;
+    return;
+  }
+  let archEl = document.getElementById("archivePage");
+  if(archEl && archEl.classList.contains("hidden") && !target) return;
   let boxes = [];
   if(target) boxes.push(target);
   document.querySelectorAll("#archivePage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); });
   if(!boxes.length) return;
-  boxes.forEach(b=>{ b.innerHTML = '<div class="panel"><h2>الأرشيف</h2><p>جارٍ تحميل الأرشيف...</p></div>'; });
+  /* FIX 2: متحطش "جارٍ تحميل" فوق صفحة مرسومة already - ده اللي كان بيمسحك */
+  let _alreadyHasContent = boxes.some(b=> b.innerHTML.trim().length > 100);
+  if(!_alreadyHasContent){
+    boxes.forEach(b=>{ b.innerHTML = '<div class="panel"><h2>الأرشيف</h2><p>جارٍ تحميل الأرشيف...</p></div>'; });
+  }
   if(!archivedJobs.length){
     try{ await loadArchive(); }catch(e){}
   }
+  /* لو رجعت من الـ await وانت بدأت تكتب - متكملش */
+  let _activeAfter = document.activeElement;
+  if(_activeAfter && (_activeAfter.id==="archivePageSearchInput" || _activeAfter.id==="archiveCloseDate")) return;
   let all = archivedJobs || [];
   if(!userObj?.isAdmin && userObj?.name){ all = all.filter(a=> normTechKey(getJobTech(a))===normTechKey(userObj.name)); }
   let dates = [...new Set(all.map(a => a.archive_date || fmtDate(a.created_at)).filter(Boolean))].sort().reverse();
@@ -1127,6 +1141,14 @@ async function renderArchivePage(target){
     return;
   }
   const draw = ()=>{
+    /* FIX 3: احفظ انت واقف فين قبل ما ترسم - عشان نرجعك لنفس المكان */
+    let _focusId = document.activeElement ? document.activeElement.id : "";
+    let _focusVal = document.activeElement ? document.activeElement.value : "";
+    let _focusPos = 0;
+    try{ _focusPos = document.activeElement && document.activeElement.selectionStart!=null ? document.activeElement.selectionStart : 0; }catch(e){}
+    let _savedCloseDate = window._archiveCloseVal || "";
+    let _closeInput = document.getElementById("archiveCloseDate");
+    if(_closeInput && _closeInput.value) _savedCloseDate = _closeInput.value;
     let rows = all;
     let dateFilter = archivePageDate;
     if(dateFilter && dateFilter !== "__all"){
@@ -1151,10 +1173,13 @@ async function renderArchivePage(target){
       <p>لما تقفل اليوم، الشغل بيتنقل هنا بكل حاجة: الصور، السيريال، الكومنت، Up/Down، المستلم. وبيتمسح من المهام بس عشان تاني يوم يبدأ فاضي.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
         ${(()=>{ 
-          let raw = (archivePageDate === "__all" ? todayStr() : archivePageDate) || todayStr();
+          /* التاريخ: لو المستخدم غيره من الخانة - خليه زي ما هو، مترجعوش لتاريخ النهاردة */
+          let raw = _savedCloseDate || (archivePageDate === "__all" ? todayStr() : archivePageDate) || todayStr();
           let iso = raw;
           let m = String(raw).match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
           if(m) iso = m[3]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[1]).padStart(2,"0");
+          /* لو already بصيغة YYYY-MM-DD سيبه */
+          if(/^\d{4}-\d{2}-\d{2}$/.test(String(raw))) iso = raw;
           return `<input id="archiveCloseDate" type="date" value="${miskEscape(iso)}" style="flex:1;min-width:140px;padding:10px">`;
         })()}
         <button type="button" data-archive-action="close-all" style="flex:1;min-width:180px;padding:12px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:800;cursor:pointer">📦 أرشف وقفل شغل اليوم - الكل</button>
@@ -1191,11 +1216,28 @@ async function renderArchivePage(target){
       }).join('') : '<p style="text-align:center;color:#999">مفيش شغل في اليوم ده / بالفلتر ده</p>'}</div>
     </div>`;
     boxes.forEach(box=>{ box.innerHTML = html; box.classList.remove("hidden"); box.removeAttribute("hidden"); box.style.display = "block"; });
+    /* FIX 4: رجع الفوكس لنفس الخانة ونفس مكان المؤشر بعد الرسم */
+    if(_focusId){
+      let _el = document.getElementById(_focusId);
+      if(_el){
+        try{ _el.focus(); }catch(e){}
+        if(_focusId==="archivePageSearchInput" || _focusId==="archiveCloseDate"){
+          try{
+            if(_el.value !== _focusVal && _focusId==="archivePageSearchInput") _el.value = _focusVal;
+            if(_el.setSelectionRange && _focusId==="archivePageSearchInput") _el.setSelectionRange(_focusPos, _focusPos);
+          }catch(e){}
+        }
+      }
+    }
+    let _cd = document.getElementById("archiveCloseDate");
+    if(_cd){
+      _cd.onchange = ()=>{ window._archiveCloseVal = _cd.value; };
+      _cd.oninput = ()=>{ window._archiveCloseVal = _cd.value; };
+    }
     let ds = document.getElementById("archivePageDateSel");
     if(ds) ds.onchange = ()=>{ archivePageDate = ds.value; draw(); };
     let ss = document.getElementById("archivePageStatusSel");
     if(ss) ss.onchange = ()=>{ archivePageStatus = ss.value; draw(); };
-    /* FIX: البحث كان بيعمل draw() كل حرف فيمسح الخانة من تحت ايدك - دلوقتي debounce + ترجيع الفوكس */
     let si = document.getElementById("archivePageSearchInput");
     if(si){
       si.oninput = ()=>{
@@ -1204,17 +1246,12 @@ async function renderArchivePage(target){
         clearTimeout(window.__archiveSearchTimer);
         window.__archiveSearchTimer = setTimeout(()=>{
           draw();
-          /* رجع الفوكس للبحث بعد الرسم */
           let ni = document.getElementById("archivePageSearchInput");
           if(ni){
-            ni.focus();
-            try{ ni.setSelectionRange(pos, pos); }catch(e){}
+            try{ ni.focus(); ni.setSelectionRange(pos, pos); }catch(e){}
           }
-        }, 300);
+        }, 350);
       };
-      /* لو انت بتكتب - متخليش حاجة تانية تاخد الفوكس */
-      si.onfocus = ()=>{ window.__archiveTyping = true; };
-      si.onblur = ()=>{ window.__archiveTyping = false; };
     }
   };
   draw();
@@ -1265,7 +1302,6 @@ async function shareArchiveTicket(idx){
 document.addEventListener("click", (e)=>{
   let t = e.target.closest("button, div, a, li");
   if(!t) return;
-  /* FIX: متخليش كليك زرار الأرشفة يتحسب كـ تنقل لصفحة تانية */
   if(e.target.closest("[data-archive-action]")) return;
   let txt = (t.innerText||"").trim();
   if(txt === "المخزن") saveLastPage("warehouse");
