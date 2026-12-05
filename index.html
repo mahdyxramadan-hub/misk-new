@@ -160,12 +160,6 @@
     <button onclick="document.getElementById('masterFile').click()" style="width:100%;padding:13px;border-radius:50px;border:0;background:#222;color:#fff">👥 رفع الشيت الموحد زي ما هو</button>
     <p id="masterUploadMsg" style="font-size:13px"></p>
   </div></div>
-    <div class="admin-box"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">📸 أرشيف بالصور - للهارد <span>▼</span></div><div class="admin-box-body">
-    <p style="font-size:13px;margin:0 0 8px;color:#555">اختار اليوم، هيحملك شيت Excel فيه كل أوردرات اليوم + الـ 3 صور جواه، انقله للهارد الخارجي.</p>
-    <input type="date" id="archiveDateInput" style="padding:11px;border-radius:10px;border:1px solid #ddd;width:100%;box-sizing:border-box">
-    <button class="btn" onclick="downloadDayArchiveWithPhotos(isoToDisplay(document.getElementById('archiveDateInput').value))" style="margin-top:8px">📥 تحميل أرشيف اليوم بالصور</button>
-    <p id="archiveMsg" style="font-size:13px;color:green"></p>
-  </div></div>
   <div class="admin-box"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">🗑️ مسح أوردر واحد / مسح أرضي <span>▼</span></div><div class="admin-box-body">
     <input id="delOrderId" placeholder="رقم الأوردر - ID">
     <button onclick="deleteOneJob()" style="background:#dc3545;color:#fff;width:100%;padding:13px;border-radius:50px;border:0">🗑️ مسح الأوردر ده</button>
@@ -202,7 +196,6 @@
 
 <script src="assets/vendor/supabase.js"></script>
 <script src="assets/vendor/xlsx.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="assets/vendor/jszip.js"></script>
 <script src="assets/operations.js"></script>
 <script src="assets/domain.js"></script>
