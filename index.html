@@ -20,6 +20,18 @@
   #dSerial{ font-size:18px !important; font-weight:bold !important; text-align:center !important; direction:ltr !important; text-transform:uppercase !important; }
   .upload-panel{ background:#f5f3ff; border:2px dashed #7c3aed; border-radius:16px; padding:14px; margin:12px; }
   .upload-panel h2{ margin:0; font-size:17px; }
+  /* === صفحة الأرشيف الاحترافية === */
+  .archive-filters{ background:#fff; margin:12px; border-radius:16px; padding:14px; display:flex; gap:8px; flex-wrap:wrap; }
+  .archive-filters input, .archive-filters select{ flex:1; min-width:160px; padding:11px; border-radius:10px; border:1px solid #ddd; background:#fff; }
+  .archive-stat{ background:#fff; margin:0 12px 12px; border-radius:16px; padding:14px; display:flex; gap:10px; flex-wrap:wrap; }
+  .archive-stat b{ background:#f1f5f9; padding:8px 14px; border-radius:50px; font-size:13px; }
+  .archive-card{ background:#fff; margin:0 12px 10px; border-radius:16px; padding:14px; display:flex; gap:12px; align-items:center; cursor:pointer; border:1px solid #eee; }
+  .archive-card img{ width:56px; height:56px; object-fit:cover; border-radius:10px; background:#eee; }
+  .archive-card .a-title{ font-weight:900; font-size:15px; }
+  .archive-card .a-meta{ font-size:12px; color:#64748b; line-height:1.7; }
+  .archive-badge{ margin-inline-start:auto; padding:6px 12px; border-radius:50px; font-size:12px; font-weight:800; background:#dcfce7; color:#166534; white-space:nowrap; }
+  .archive-badge.problem{ background:#fee2e2; color:#991b1b; }
+  .archive-badge.pending{ background:#fef9c3; color:#854d0e; }
 </style>
 <script>
   (function(){
@@ -98,6 +110,33 @@
   <div style="background:#fff;margin:0 12px 12px;border-radius:12px;padding:10px;font-size:13px;line-height:1.7">صور الـ 3 صور الاول: وش الجهاز + ضهر الجهاز + الايصال والبطاقة. وبعدين سيريال + Up / Down + المستلم.</div>
   <div id="jobsList"></div>
   <div id="loadMoreWrap" style="padding:0 12px"></div>
+
+  <!-- ===== صفحة الأرشيف الاحترافية - كانت ناقصة ===== -->
+  <div id="archivePage" class="hidden">
+    <h2 style="padding:0 12px">🗂️ الأرشيف</h2>
+    <div class="archive-filters">
+      <input type="date" id="archiveDateInput" onchange="archivePageDate = isoToDisplay(this.value); renderArchivePage()">
+      <input type="search" id="archiveSearchInput" placeholder="بحث باسم العميل / الأوردر / السيريال / الفني" oninput="archivePageSearch = this.value; renderArchivePage()">
+      <select id="archiveStatusInput" onchange="archivePageStatus = this.value; renderArchivePage()">
+        <option value="all">كل الحالات</option>
+        <option value="تم التسليم">تم التسليم</option>
+        <option value="تأجيل">تأجيل</option>
+        <option value="لم يتم الرد">لم يتم الرد</option>
+        <option value="رفض الزيارة">رفض الزيارة</option>
+        <option value="جديد">جديد</option>
+      </select>
+      <button class="btn" onclick="archivePageDate='__all'; renderArchivePage()">كل الأرشيف</button>
+    </div>
+    <div class="archive-filters" style="background:#f5f3ff;border:2px dashed #7c3aed">
+      <button class="btn" onclick="downloadDayArchiveWithPhotos(isoToDisplay(document.getElementById('archiveDateInput').value))" style="flex:1">📥 تحميل أرشيف اليوم بالصور</button>
+      <button class="btn" onclick="exportArchive()" style="flex:1">⬇ تصدير أرشيف اكسيل</button>
+      <button class="btn" onclick="downloadEndOfDay()" style="flex:1">📦 تحميل انهاء اليوم ZIP</button>
+    </div>
+    <p id="archiveMsg" style="padding:0 12px;font-size:13px;color:#555"></p>
+    <div id="archiveList"></div>
+  </div>
+  <!-- ===== نهاية صفحة الأرشيف ===== -->
+
 </div>
 
 <div id="adminAdd" class="hidden">
@@ -133,6 +172,13 @@
     <select id="a_tech"><option value="">اختر اسم الفني</option></select>
     <button class="btn" onclick="addJob()">اضافة</button>
     <button class="btn" onclick="transferOneSerial()" style="margin-top:8px">🔀 نقل سيريال واحد</button>
+  </div></div>
+  <div class="admin-box"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">🗂️ الأرشيف <span>▼</span></div><div class="admin-box-body">
+    <button class="btn" onclick="archiveJobs(true)" style="width:100%">📥 أرشيف المسلم بس</button>
+    <button class="btn" onclick="archiveTodayJobs()" style="width:100%;margin-top:8px">📥 أرشيف الكل وفضي المهام</button>
+    <button class="btn" onclick="downloadDayArchiveWithPhotos()" style="width:100%;margin-top:8px">📥 تحميل أرشيف اليوم بالصور</button>
+    <button class="btn" onclick="downloadEndOfDay()" style="width:100%;margin-top:8px">📦 انهاء اليوم ZIP</button>
+    <p id="archiveSideMsg" style="font-size:12px"></p>
   </div></div>
   <div class="admin-box"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">📦 المخزن <span>▼</span></div><div class="admin-box-body">
     <input type="file" id="warehouseInput" accept=".xlsx,.xls,.csv">
@@ -197,6 +243,7 @@
 <script src="assets/vendor/supabase.js"></script>
 <script src="assets/vendor/xlsx.js"></script>
 <script src="assets/vendor/jszip.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="assets/operations.js"></script>
 <script src="assets/domain.js"></script>
 <script src="assets/workspaces.js"></script>
