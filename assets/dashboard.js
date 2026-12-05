@@ -155,16 +155,19 @@
   }
   let lastArchiveRender = 0;
   let archivePageReady = false;
+  // FIX 1: شيلنا حاجز الـ 800ms - ارسم على طول، حتى لو دخلت وطلعت بسرعة
   function renderArchiveSafe(force){
     if(typeof renderArchivePage!=='function'){
       $('archivePage').innerHTML='<div class="panel"><h3>دالة الأرشيف مش متضافة لسه</h3><p>لازم تلصق كود <b>renderArchivePage</b> في ملف <b>operations.js</b> وبعدين اعمل ريفريش.</p></div>';
       return;
     }
-    const now = Date.now();
-    if(!force && archivePageReady && (now - lastArchiveRender) < 800) return;
-    lastArchiveRender = now;
+    // لو مش force ولسه مرسوم ومفيش حاجة اتغيرت، سيبه - غير كده ارسم
+    if(!force && archivePageReady && $('archivePage').innerHTML.trim().length > 50){
+      return;
+    }
+    lastArchiveRender = Date.now();
     archivePageReady = true;
-    try{ renderArchivePage(); }catch(e){ $('archivePage').innerHTML='<div class="panel"><h3>خطأ في عرض الأرشيف</h3><p>'+escape(e.message)+'</p></div>'; console.error(e); }
+    try{ renderArchivePage($('archivePage')); }catch(e){ $('archivePage').innerHTML='<div class="panel"><h3>خطأ في عرض الأرشيف</h3><p>'+escape(e.message)+'</p></div>'; console.error(e); }
   }
   document.addEventListener('click', (e)=>{
     const btn = e.target.closest('[data-archive-action]');
@@ -194,10 +197,16 @@
       renderArchiveSafe(true);
     }
   });
+  // FIX 3: التاريخ يتحول مرة واحدة بس، بصيغة DD-MM-YYYY اللي operations.js بيفهمها
   document.addEventListener('change', (e)=>{
     if(e.target && e.target.id==='archiveCloseDate'){
-      try{ window.archivePageDate = e.target.value; }catch(_){}
-      if(typeof archivePageDate!=='undefined'){ try{ archivePageDate = e.target.value; }catch(_){} }
+      let v = e.target.value || '';
+      if(/^\d{4}-\d{2}-\d{2}$/.test(v)){
+        const p = v.split('-');
+        v = p[2]+'-'+p[1]+'-'+p[0];
+      }
+      try{ window.archivePageDate = v; }catch(_){}
+      try{ archivePageDate = v; }catch(_){}
     }
   });
   function route(id){
@@ -226,9 +235,7 @@
       $('pageTitle').textContent = admin ? 'الأرشيف' : 'أرشيفي';
       $('breadcrumbLabel').textContent='Archive';
       $('pageSubtitle').textContent = admin ? 'تقفيل اليوم وتصفح الشغل المتأرشف - للأدمن فقط' : 'عدد الأوردرات اللي قفلتها كل يوم - متراكم بالأيام';
-      if(archivePageReady && $('archivePage').innerHTML.trim().length>50){
-        return;
-      }
+      // FIX 2: شيلنا الـ return اللي كان بيمنع الرسم - دلوقتي دايما بنادي renderArchiveSafe
       renderArchiveSafe(false);
       return;
     } else {
