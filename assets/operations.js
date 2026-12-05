@@ -375,3 +375,122 @@ async function clearTechCustody(){ if(!userObj?.isAdmin) return alert("الأد�
 async function openTransferSerialModal(){ if(!userObj?.isAdmin) return alert("الأدمن بس"); await transferOneSerial(); }
 /* صفحة الفريق */
 async function renderTeamPage(target){ let boxes = []; if(target) boxes.push(target); document.querySelectorAll("#teamPage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); }); if(!boxes.length) return; boxes.forEach(b=>{ b.innerHTML = '<div class="panel"><h2>فريق العمل</h2><p>جارٍ تحميل...</p></div>'; }); let techs = []; try{ let { data, error } = await supabaseClient.from('technicians').select('*').order('name'); if(!error && Array.isArray(data)) techs = data; }catch(e){} let rows = techs.map(t=>{ const name = String(t.name||t.username||'').trim(); const myJobs = (allJobs||[]).filter(j=>normTechKey(getJobTech(j))===normTechKey(name)); const custody = (allWarehouse||[]).filter(w=>normTechKey(w.tech)===normTechKey(name) && !isDeliveredWarehouse(w)).length; return { name, phone: t.phone||'غير مسجل', governorate: String(t.governorate||'غير محدد').trim(), line: (t.line ?? 'غير محدد'), username: t.username||'—', role: getRoleFromDb(t), active: myJobs.filter(j=>j.status!=='تم التسليم').length, done: myJobs.filter(j=>j.status==='تم التسليم').length, problem: myJobs.filter(j=>['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status)).length, total: myJobs.length, custody }; }); rows.sort((a,b)=>a.name.localeCompare(b.name,'ar')); const govs = [...new Set(rows.map(r=>r.governorate))].sort(); const html = `<div class="panel"><h2>فريق العمل - ${rows.length} فني</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input id="teamSearch" placeholder="ابحث باسم الفني أو المحافظة أو الخط" style="flex:1;min-width:200px;padding:10px"><select id="teamGovFilter" style="padding:10px"><option value="">كل المحافظات</option>${govs.map(g=>`<option>${miskEscape(g)}</option>`).join('')}</select><select id="teamRoleFilter" style="padding:10px"><option value="">كل الأدوار</option><option value="tech">فنيين فقط</option><option value="admin">أدمن فقط</option><option value="super_admin">Super Admin</option></select></div><div id="teamCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px"></div></div>`; boxes.forEach(box=>{ box.innerHTML = html; box.classList.remove("hidden"); box.removeAttribute("hidden"); box.style.display = "block"; }); const renderCards = (q='')=>{ const gov = document.getElementById('teamGovFilter')?.value || ''; const role = document.getElementById('teamRoleFilter')?.value || ''; const list = rows.filter(t=>(t.name+t.governorate+String(t.line)+t.phone+t.username).toLowerCase().includes(q.toLowerCase()) && (!gov || t.governorate===gov) && (!role || t.role===role)); document.querySelectorAll('#teamCards').forEach(el=>{ el.innerHTML = list.length ? list.map(t=>`<div class="panel" style="margin:0;cursor:pointer" onclick="openTechDetail('${encodeURIComponent(t.name)}')"><div style="display:flex;justify-content:space-between"><h3 style="margin:0">${miskEscape(t.name)}</h3><span class="status-badge">${miskEscape(t.role)}</span></div><p>📞 <b dir="ltr">${miskEscape(t.phone)}</b></p><p>📍 المحافظة: <b>${miskEscape(t.governorate)}</b></p><p>🗺️ الخط: <b>${miskEscape(String(t.line))}</b></p><p>👤 يوزر: ${miskEscape(t.username)}</p><hr><p>شغل: <b>${t.total}</b> | نشط: <b>${t.active}</b> | اتسلم: <b>${t.done}</b> | مشاكل: <b>${t.problem}</b> | عهدة: <b>${t.custody}</b></p></div>`).join('') : '<p>لا توجد نتائج</p>'; }); }; renderCards(); document.getElementById('teamSearch')?.addEventListener('input', e=>renderCards(e.target.value)); document.getElementById('teamGovFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||'')); document.getElementById('teamRoleFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||'')); }
+
+
+  // ===== أرشيف اليوم بالصور + ضغط + مسح بعد 35 يوم =====
+function isoToDisplay(iso){
+  if(!iso) return todayStr();
+  let p = String(iso).split("-");
+  if(p.length!==3) return iso;
+  return p[2]+"-"+p[1]+"-"+p[0];
+}
+
+async function compressImageBlob(blob){
+  try{
+    let bmp = await createImageBitmap(blob);
+    let maxW = 800;
+    let scale = Math.min(1, maxW / bmp.width);
+    let w = Math.round(bmp.width * scale);
+    let h = Math.round(bmp.height * scale);
+    let canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    let ctx = canvas.getContext("2d");
+    ctx.drawImage(bmp, 0, 0, w, h);
+    let out = await new Promise(res => canvas.toBlob(res, "image/jpeg", 0.6));
+    bmp.close();
+    return out || blob;
+  }catch(e){ return blob; }
+}
+
+async function downloadDayArchiveWithPhotos(dateStr){
+  if(!dateStr) dateStr = todayStr();
+  let dayJobs = allJobs.filter(j => (j.delivered_date || j.date || "") === dateStr);
+  if(!dayJobs.length) return alert("مفيش أوردرات في اليوم ده: " + dateStr);
+  document.getElementById("archiveMsg").innerText = "جاري تجهيز " + dayJobs.length + " أوردر بالصور... متتقفلش الصفحة";
+  let wb = new ExcelJS.Workbook();
+  let ws = wb.addWorksheet("ارشيف " + dateStr);
+  ws.columns = [
+    { header: "العميل", key: "customer", width: 25 },
+    { header: "الأوردر", key: "order", width: 18 },
+    { header: "الأرضي", key: "landline", width: 18 },
+    { header: "الموبايل", key: "mobile", width: 18 },
+    { header: "السيريال", key: "serial", width: 20 },
+    { header: "الجهاز", key: "device", width: 15 },
+    { header: "الفني", key: "tech", width: 20 },
+    { header: "المستلم", key: "recipient", width: 15 },
+    { header: "Up/Down", key: "updown", width: 12 },
+    { header: "الحالة", key: "status", width: 15 },
+    { header: "التاريخ", key: "date", width: 15 },
+    { header: "وش الجهاز", key: "p1", width: 25 },
+    { header: "ضهر الجهاز", key: "p2", width: 25 },
+    { header: "الايصال والبطاقة", key: "p3", width: 25 },
+  ];
+  ws.getRow(1).font = { bold: true, size: 12 };
+  ws.getRow(1).alignment = { horizontal: "center", vertical: "middle" };
+  for(let idx = 0; idx < dayJobs.length; idx++){
+    let j = dayJobs[idx];
+    let rowNum = idx + 2;
+    ws.addRow({
+      customer: j.customer_name || "", order: j.order || "",
+      landline: j.landline || "", mobile: j.mobile || "",
+      serial: j.serial || "", device: j.device || "",
+      tech: (typeof getJobTech === "function" ? getJobTech(j) : (j.tech_name || "")),
+      recipient: j.recipient || "", updown: j.up_down || "",
+      status: j.status || "", date: j.delivered_date || j.date || "",
+      p1: "", p2: "", p3: ""
+    });
+    ws.getRow(rowNum).height = 110;
+    ws.getRow(rowNum).alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+    let photos = [j.photo1 || j.photo_front, j.photo2 || j.photo_back, j.photo3 || j.photo_receipt];
+    for(let p = 0; p < 3; p++){
+      let url = photos[p];
+      if(!url) continue;
+      try{
+        let res = await fetch(url);
+        let blob = await res.blob();
+        blob = await compressImageBlob(blob);
+        let buf = await blob.arrayBuffer();
+        let ext = "jpeg";
+        let imgId = wb.addImage({ buffer: buf, extension: ext });
+        ws.addImage(imgId, { tl: { col: 11 + p, row: rowNum - 1 }, ext: { width: 160, height: 100 } });
+      }catch(e){}
+    }
+    if(idx % 20 === 0) await new Promise(r => setTimeout(r, 50));
+  }
+  let buffer = await wb.xlsx.writeBuffer();
+  let blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `ارشيف-${dateStr}-بالصور.xlsx`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  document.getElementById("archiveMsg").innerText = "خلص - اتحمل " + dayJobs.length + " أوردر بالصور، انقله للهارد";
+}
+
+async function cleanupOldPhotos(){
+  if(!userObj?.isAdmin) return;
+  let cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 35);
+  let oldJobs = allJobs.filter(j => {
+    let d = j.delivered_date || j.date || j.created_at;
+    if(!d) return false;
+    let parts = String(d).split("-");
+    let jobDate = parts.length===3 && parts[0].length===4 ? new Date(d) : new Date(+parts[2], +parts[1]-1, +parts[0]);
+    return jobDate < cutoff && (j.photo1 || j.photo2 || j.photo3);
+  });
+  if(!oldJobs.length) return;
+  for(let j of oldJobs){
+    for(let k of ["photo1","photo2","photo3"]){
+      let url = j[k];
+      if(url && url.includes(BUCKET)){
+        try{
+          let path = url.split(BUCKET + "/")[1]?.split("?")[0];
+          if(path) await supabaseClient.storage.from(BUCKET).remove([decodeURIComponent(path)]);
+        }catch(e){}
+      }
+    }
+    await supabaseClient.from(TABLE).update({photo1:null, photo2:null, photo3:null, photo_front:null, photo_back:null, photo_receipt:null}).eq("id", j.id);
+  }
+  console.log("اتمسح صور " + oldJobs.length + " أوردر قديم");
+}
+setTimeout(()=>{ try{ cleanupOldPhotos(); }catch(e){} }, 5000);
