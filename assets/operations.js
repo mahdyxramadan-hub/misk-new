@@ -97,8 +97,94 @@ async function addJob(){ if(!userObj.isAdmin) return alert("الأدمن بس");
 function getJobsSheetDate(){ let inp = document.getElementById("jobsSheetDate")?.value; if(inp) return isoToDisplay(inp); return todayStr(); }
 function getSheetCol(obj, names){ for(let n of names){ if(obj[n]!==undefined && String(obj[n]).trim()!=="") return String(obj[n]).trim(); } for(let k of Object.keys(obj||{})){ let kl = norm(k); for(let n of names){ if(kl.includes(norm(n))) return String(obj[k]).trim(); } } return ""; }
 function parseJobsRows(wb){ let ws = wb.Sheets["Sheet1"] || wb.Sheets[wb.SheetNames[0]]; let arr = XLSX.utils.sheet_to_json(ws,{header:1,defval:""}); if(arr.length < 2) return []; let header = arr[0].map(h=> String(h||"").trim()); let hasHeader = header.some(h=> /عميل|customer|name|أوردر|order|tel|ارضي|فني|tech/i.test(h)); let out = []; for(let i=1;i<arr.length;i++){ let r = arr[i]; let obj = {}; if(hasHeader) header.forEach((h,idx)=>{ obj[h] = r[idx]; }); else obj = { _raw: r }; let customer, order, techVal, techPhone, mobile, address, device, code, comment, serial; if(hasHeader){ customer = getSheetCol(obj, ["العميل","اسم العميل","customer","customer_name","Name","الاسم"]); order = getSheetCol(obj, ["الأوردر","رقم الأوردر","order","Order","Tel","tel","الأرضي","landline"]); techVal = getSheetCol(obj, ["الفني","اسم الفني","tech","Technician","technician","الفنى"]); techPhone = getSheetCol(obj, ["تليفون الفني","رقم الفني","tech_phone","phone_tech"]); mobile = getSheetCol(obj, ["الموبايل","موبايل","mobile","المحمول","تليفون العميل"]); address = getSheetCol(obj, ["العنوان","address","Address"]); device = getSheetCol(obj, ["الجهاز","device","Device","ONU","ONT","نوع الجهاز"]); code = getSheetCol(obj, ["الكود","code","كود","كود كام"]); comment = getSheetCol(obj, ["ملاحظات","كومنت","comment","Notes","note"]); serial = getSheetCol(obj, ["السيريال","serial","Serial"]); } else { customer = String(r[3]||"").trim(); order = String(r[1]||"").trim(); techVal = String(r[16]||"").trim(); techPhone = String(r[17]||"").trim(); mobile = String(r[2]||"").trim(); address = String(r[10]||"").trim(); device = String(r[4]||"").trim(); code = String(r[7]||"").trim(); comment = String(r[14]||"").trim(); serial = String(r[13]||"").trim(); } if(!customer || !order) continue; if(customer==="Name") continue; out.push({ customer_name: customer, address, order, landline: order, mobile, device, code, tech: techVal, tech_name: techVal, tech_phone: techPhone, status:"جديد", comment, serial }); } return out; }
-async function uploadSheetFast(){ let files=document.getElementById("sheetInput").files; if(!files.length) return alert("اختار ملف الأول"); if(!userObj?.isAdmin) return alert("الأدمن بس"); let sheetDate = getJobsSheetDate(); if(!confirm(`هترفع شيت بتاريخ: ${sheetDate}\nعدد الملفات: ${files.length}`)) return; autoOn = false; let msgEl = document.getElementById("uploadMsg"); if(msgEl) msgEl.innerText="جاري الرفع..."; let prog = document.getElementById("prog"); let progBar = document.getElementById("progBar"); if(prog) prog.style.display="block"; let total=0, skipped=0; try{ for(let f of files){ let buf=await f.arrayBuffer(); let wb=XLSX.read(buf,{type:"array"}); let toInsert = parseJobsRows(wb).map(x=> ({...x, date: sheetDate})); if(toInsert.length){ let orders = [...new Set(toInsert.map(x=>x.order))]; let exSet = new Set(); for(let i=0;i<orders.length;i+=500){ let {data:ex} = await supabaseClient.from(TABLE).select("order,date").in("order", orders.slice(i,i+500)); (ex||[]).forEach(x=> exSet.add(String(x.order)+"|"+String(x.date||""))); } let filtered=[]; for(let x of toInsert){ if(exSet.has(String(x.order)+"|"+sheetDate)) skipped++; else filtered.push(x); } toInsert=filtered; } for(let i=0;i<toInsert.length;i+=500){ let chunk = toInsert.slice(i, i+500); let {error} = await supabaseClient.from(TABLE).insert(chunk); if(error){ let chunk2 = chunk.map(({tech_name, tech_phone, ...rest})=>rest); let r2 = await supabaseClient.from(TABLE).insert(chunk2); if(r2.error){ let chunk3 = chunk.map(({tech, ...rest})=>rest); let r3 = await supabaseClient.from(TABLE).insert(chunk3); if(!r3.error) total+=chunk3.length; else alert("خطأ: "+r3.error.message); } else total+=chunk2.length; } else total+=chunk.length; if(progBar) progBar.style.width = Math.round(((i+chunk.length)/Math.max(1,toInsert.length))*100)+"%"; if(msgEl) msgEl.innerText=`جاري... تم رفع ${total}`; } } }catch(e){ alert("خطأ في الرفع: "+e.message); } if(prog) prog.style.display="none"; if(progBar) progBar.style.width="0%"; if(msgEl) msgEl.innerText=`تم رفع ${total} أوردر بتاريخ ${sheetDate} - وتخطينا ${skipped} مكرر`; autoOn = true; let inp=document.getElementById("sheetInput"); if(inp) inp.value=""; loadJobs(); }
+async function uploadSheetFast(){
+  let files=document.getElementById("sheetInput").files;
+  if(!files.length) return alert("اختار ملف الأول");
+  if(!userObj?.isAdmin) return alert("الأدمن بس");
+  let sheetDate = getJobsSheetDate();
+  if(!confirm(`هترفع شيت بتاريخ: ${sheetDate}\nعدد الملفات: ${files.length}`)) return;
 
+  // === حماية جديدة: لو الشيت ده متأرشف قبل كده، وقفه ===
+  let {data: archivedCheck} = await supabaseClient.from(ARCHIVE_TABLE)
+    .select("order,archive_date")
+    .eq("archive_date", sheetDate)
+    .limit(10000);
+
+  if(archivedCheck && archivedCheck.length){
+    let msg = `⛔ الشيت ده متأرشف قبل كده!\n\n` +
+      `تاريخ: ${sheetDate}\n` +
+      `متأرشف منه: ${archivedCheck.length} أوردر\n` +
+      `ومتقفل خلاص.\n\n` +
+      `لو رفعته تاني هيتكرر.\nمتأكد عايز ترفعه تاني؟`;
+    if(!confirm(msg)) return;
+  }
+
+  autoOn = false;
+  let msgEl = document.getElementById("uploadMsg");
+  if(msgEl) msgEl.innerText="جاري الرفع...";
+  let prog = document.getElementById("prog");
+  let progBar = document.getElementById("progBar");
+  if(prog) prog.style.display="block";
+  let total=0, skipped=0, skippedArchive=0;
+  try{
+    for(let f of files){
+      let buf=await f.arrayBuffer();
+      let wb=XLSX.read(buf,{type:"array"});
+      let toInsert = parseJobsRows(wb).map(x=> ({...x, date: sheetDate}));
+      if(toInsert.length){
+        let orders = [...new Set(toInsert.map(x=>x.order))];
+
+        // 1- اللي موجود في الشغل الحالي
+        let exSet = new Set();
+        for(let i=0;i<orders.length;i+=500){
+          let {data:ex} = await supabaseClient.from(TABLE).select("order,date").in("order", orders.slice(i,i+500));
+          (ex||[]).forEach(x=> exSet.add(String(x.order)+"|"+String(x.date||"")));
+        }
+
+        // 2- اللي موجود في الأرشيف بنفس التاريخ
+        let archSet = new Set();
+        for(let i=0;i<orders.length;i+=500){
+          let {data:exA} = await supabaseClient.from(ARCHIVE_TABLE).select("order,archive_date").in("order", orders.slice(i,i+500)).eq("archive_date", sheetDate);
+          (exA||[]).forEach(x=> archSet.add(String(x.order)));
+        }
+
+        let filtered=[];
+        for(let x of toInsert){
+          if(archSet.has(String(x.order))){
+            skippedArchive++;
+          } else if(exSet.has(String(x.order)+"|"+sheetDate)){
+            skipped++;
+          } else {
+            filtered.push(x);
+          }
+        }
+        toInsert=filtered;
+      }
+      for(let i=0;i<toInsert.length;i+=500){
+        let chunk = toInsert.slice(i, i+500);
+        let {error} = await supabaseClient.from(TABLE).insert(chunk);
+        if(error){
+          let chunk2 = chunk.map(({tech_name, tech_phone, ...rest})=>rest);
+          let r2 = await supabaseClient.from(TABLE).insert(chunk2);
+          if(r2.error){
+            let chunk3 = chunk.map(({tech, ...rest})=>rest);
+            let r3 = await supabaseClient.from(TABLE).insert(chunk3);
+            if(!r3.error) total+=chunk3.length; else alert("خطأ: "+r3.error.message);
+          } else total+=chunk2.length;
+        } else total+=chunk.length;
+        if(progBar) progBar.style.width = Math.round(((i+chunk.length)/Math.max(1,toInsert.length))*100)+"%";
+        if(msgEl) msgEl.innerText=`جاري... تم رفع ${total}`;
+      }
+    }
+  }catch(e){ alert("خطأ في الرفع: "+e.message); }
+  if(prog) prog.style.display="none";
+  if(progBar) progBar.style.width="0%";
+  if(msgEl) msgEl.innerText=`تم رفع ${total} أوردر بتاريخ ${sheetDate} - وتخطينا ${skipped} مكرر في الشغل - و ${skippedArchive} موجود في الأرشيف`;
+  autoOn = true;
+  let inp=document.getElementById("sheetInput");
+  if(inp) inp.value="";
+  loadJobs();
+}
 /* FIX 1: تحميل شيت اليوم بالابديت - كان بينزل صف تجريبي واحد، دلوقتي بينزل الشغل الحقيقي كله */
 function downloadJobsTemplate(){
   let rows = myJobsBase();
