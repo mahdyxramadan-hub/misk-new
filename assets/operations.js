@@ -376,54 +376,78 @@ async function openTransferSerialModal(){ if(!userObj?.isAdmin) return alert("ا
 /* صفحة الفريق */
 async function renderTeamPage(target){ let boxes = []; if(target) boxes.push(target); document.querySelectorAll("#teamPage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); }); if(!boxes.length) return; boxes.forEach(b=>{ b.innerHTML = '<div class="panel"><h2>فريق العمل</h2><p>جارٍ تحميل...</p></div>'; }); let techs = []; try{ let { data, error } = await supabaseClient.from('technicians').select('*').order('name'); if(!error && Array.isArray(data)) techs = data; }catch(e){} let rows = techs.map(t=>{ const name = String(t.name||t.username||'').trim(); const myJobs = (allJobs||[]).filter(j=>normTechKey(getJobTech(j))===normTechKey(name)); const custody = (allWarehouse||[]).filter(w=>normTechKey(w.tech)===normTechKey(name) && !isDeliveredWarehouse(w)).length; return { name, phone: t.phone||'غير مسجل', governorate: String(t.governorate||'غير محدد').trim(), line: (t.line ?? 'غير محدد'), username: t.username||'—', role: getRoleFromDb(t), active: myJobs.filter(j=>j.status!=='تم التسليم').length, done: myJobs.filter(j=>j.status==='تم التسليم').length, problem: myJobs.filter(j=>['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status)).length, total: myJobs.length, custody }; }); rows.sort((a,b)=>a.name.localeCompare(b.name,'ar')); const govs = [...new Set(rows.map(r=>r.governorate))].sort(); const html = `<div class="panel"><h2>فريق العمل - ${rows.length} فني</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input id="teamSearch" placeholder="ابحث باسم الفني أو المحافظة أو الخط" style="flex:1;min-width:200px;padding:10px"><select id="teamGovFilter" style="padding:10px"><option value="">كل المحافظات</option>${govs.map(g=>`<option>${miskEscape(g)}</option>`).join('')}</select><select id="teamRoleFilter" style="padding:10px"><option value="">كل الأدوار</option><option value="tech">فنيين فقط</option><option value="admin">أدمن فقط</option><option value="super_admin">Super Admin</option></select></div><div id="teamCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px"></div></div>`; boxes.forEach(box=>{ box.innerHTML = html; box.classList.remove("hidden"); box.removeAttribute("hidden"); box.style.display = "block"; }); const renderCards = (q='')=>{ const gov = document.getElementById('teamGovFilter')?.value || ''; const role = document.getElementById('teamRoleFilter')?.value || ''; const list = rows.filter(t=>(t.name+t.governorate+String(t.line)+t.phone+t.username).toLowerCase().includes(q.toLowerCase()) && (!gov || t.governorate===gov) && (!role || t.role===role)); document.querySelectorAll('#teamCards').forEach(el=>{ el.innerHTML = list.length ? list.map(t=>`<div class="panel" style="margin:0;cursor:pointer" onclick="openTechDetail('${encodeURIComponent(t.name)}')"><div style="display:flex;justify-content:space-between"><h3 style="margin:0">${miskEscape(t.name)}</h3><span class="status-badge">${miskEscape(t.role)}</span></div><p>📞 <b dir="ltr">${miskEscape(t.phone)}</b></p><p>📍 المحافظة: <b>${miskEscape(t.governorate)}</b></p><p>🗺️ الخط: <b>${miskEscape(String(t.line))}</b></p><p>👤 يوزر: ${miskEscape(t.username)}</p><hr><p>شغل: <b>${t.total}</b> | نشط: <b>${t.active}</b> | اتسلم: <b>${t.done}</b> | مشاكل: <b>${t.problem}</b> | عهدة: <b>${t.custody}</b></p></div>`).join('') : '<p>لا توجد نتائج</p>'; }); }; renderCards(); document.getElementById('teamSearch')?.addEventListener('input', e=>renderCards(e.target.value)); document.getElementById('teamGovFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||'')); document.getElementById('teamRoleFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||'')); }
 /* ===== صفحة الأرشيف الاحترافية - كانت ناقصة ===== */
-function renderArchivePage(){
-  let list = document.getElementById("archiveList");
-  if(!list) return;
-  let msgEl = document.getElementById("archiveMsg");
-  // 1. ناخد الصفوف من الدالة القديمة (بتفلتر بالتاريخ + صلاحية الفني)
+function renderArchivePage(target){
   let rows = getArchiveRows();
-  // 2. فلتر الحالة
   if(archivePageStatus && archivePageStatus !== "all"){
     rows = rows.filter(r => String(r.status||"") === archivePageStatus);
   }
-  // 3. فلتر البحث
   if(archivePageSearch){
     let q = String(archivePageSearch).toLowerCase();
-    rows = rows.filter(r => String(r.customer_name||"" + " " + r.order||"" + " " + r.serial||"" + " " + getJobTech(r) + " " + r.landline||"" + " " + r.mobile||"").toLowerCase().includes(q));
+    rows = rows.filter(r => (String(r.customer_name||"") + " " + String(r.order||"") + " " + String(r.serial||"") + " " + getJobTech(r) + " " + String(r.landline||"") + " " + String(r.mobile||"")).toLowerCase().includes(q));
   }
-  // 4. إحصائيات
   let done = rows.filter(r => r.status === "تم التسليم").length;
   let problem = rows.filter(r => ["تأجيل","لم يتم الرد","رفض الزيارة"].includes(r.status)).length;
-  if(msgEl) msgEl.innerText = `الأرشيف: ${rows.length} أوردر | تم التسليم: ${done} | مشاكل: ${problem} | التاريخ: ${archivePageDate || todayStr()}`;
-  // 5. مزامنة الفلاتر اللي في index.html من غير ما نمسح اللي بتكتبه
-  let dInp = document.getElementById("archiveDateInput");
-  if(dInp && document.activeElement !== dInp && archivePageDate && archivePageDate !== "__all"){
-    let iso = archivePageDate.split("-").reverse().join("-");
-    if(dInp.value !== iso) dInp.value = iso;
-  }
-  let sInp = document.getElementById("archiveSearchInput");
-  if(sInp && document.activeElement !== sInp && sInp.value !== archivePageSearch) sInp.value = archivePageSearch || "";
-  let stInp = document.getElementById("archiveStatusInput");
-  if(stInp && stInp.value !== archivePageStatus) stInp.value = archivePageStatus || "all";
 
-  if(!rows.length){
-    list.innerHTML = `<p style="text-align:center;padding:30px;color:#64748b">مفيش أرشيف بالفلاتر دي</p>`;
+  let cardsHtml = !rows.length
+    ? `<p style="text-align:center;padding:30px;color:#94a3b8">مفيش أرشيف بالفلاتر دي</p>`
+    : rows.slice(0,200).map(j => {
+        let photo = j.photo_front || j.photo1 || j.photo_back || j.photo2 || "";
+        return `<div class="archive-card" onclick="openDetails('${j.id}')" style="background:#fff;color:#000;margin:0 0 10px;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;cursor:pointer">
+          ${photo ? `<img src="${miskEscape(photo)}" loading="lazy" onerror="this.style.display='none'" style="width:56px;height:56px;object-fit:cover;border-radius:10px">` : `<div style="width:56px;height:56px;border-radius:10px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:22px">🗂️</div>`}
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:900;font-size:15px">${miskEscape(j.customer_name||"عميل غير محدد")} - ${miskEscape(j.order||"-")}</div>
+            <div style="font-size:12px;color:#64748b;line-height:1.7">الأرضي: ${miskEscape(j.landline||"-")} | الموبايل: ${miskEscape(j.mobile||"-")}<br>الفني: ${miskEscape(getJobTech(j)||"غير مسند")} | السيريال: ${miskEscape(j.serial||"غير مسجل")} | المستلم: ${miskEscape(j.recipient||"-")}<br>${miskEscape(j.comment||"")}</div>
+          </div>
+          <span style="padding:6px 12px;border-radius:50px;font-size:12px;font-weight:800;background:#dcfce7">${miskEscape(j.status||"جديد")}</span>
+        </div>`;
+      }).join("");
+
+  let filtersHtml = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <input type="date" id="archiveDateInput" value="${archivePageDate && archivePageDate !== "__all" ? archivePageDate.split("-").reverse().join("-") : ""}" onchange="archivePageDate = isoToDisplay(this.value); renderArchivePage()" style="flex:1;min-width:150px;padding:11px;border-radius:10px;border:1px solid #ddd;background:#fff;color:#000">
+      <input type="search" id="archiveSearchInput" placeholder="بحث باسم العميل / الأوردر / السيريال" value="${miskEscape(archivePageSearch||"")}" oninput="archivePageSearch = this.value; renderArchivePage()" style="flex:2;min-width:180px;padding:11px;border-radius:10px;border:1px solid #ddd;background:#fff;color:#000">
+      <select id="archiveStatusInput" onchange="archivePageStatus = this.value; renderArchivePage()" style="flex:1;min-width:140px;padding:11px;border-radius:10px;border:1px solid #ddd;background:#fff;color:#000">
+        <option value="all" ${archivePageStatus==="all"?"selected":""}>كل الحالات</option>
+        <option value="تم التسليم" ${archivePageStatus==="تم التسليم"?"selected":""}>تم التسليم</option>
+        <option value="تأجيل" ${archivePageStatus==="تأجيل"?"selected":""}>تأجيل</option>
+        <option value="لم يتم الرد" ${archivePageStatus==="لم يتم الرد"?"selected":""}>لم يتم الرد</option>
+        <option value="رفض الزيارة" ${archivePageStatus==="رفض الزيارة"?"selected":""}>رفض الزيارة</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn" onclick="archivePageDate='__all'; renderArchivePage()" style="flex:1;padding:11px">كل الأرشيف</button>
+      <button class="btn" onclick="downloadDayArchiveWithPhotos()" style="flex:1;padding:11px">📥 تحميل أرشيف اليوم بالصور</button>
+      <button class="btn" onclick="exportArchive()" style="flex:1;padding:11px">⬇ تصدير اكسيل</button>
+      <button class="btn" onclick="downloadEndOfDay()" style="flex:1;padding:11px">📦 انهاء اليوم ZIP</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn" onclick="archiveJobs(true)" style="flex:1">📥 أرشيف المسلم بس</button>
+      <button class="btn" onclick="archiveTodayJobs()" style="flex:1">📥 أرشيف الكل وفضي المهام</button>
+    </div>
+    <p id="archiveMsg" style="font-size:13px;color:#94a3b8;margin:0 0 12px">الأرشيف: ${rows.length} أوردر | تم التسليم: ${done} | مشاكل: ${problem}</p>
+    <div id="archiveList">${cardsHtml}</div>`;
+
+  // لو الـ Dashboard بعت target، ارسم جواه
+  if(target){
+    target.innerHTML = filtersHtml;
+    target.classList.remove("hidden"); target.style.display = "block";
     return;
   }
-  list.innerHTML = rows.slice(0, 200).map(j => {
-    let photo = j.photo_front || j.photo1 || j.photo_back || j.photo2 || "";
-    let badgeCls = j.status === "تم التسليم" ? "archive-badge" : (["تأجيل","لم يتم الرد","رفض الزيارة"].includes(j.status) ? "archive-badge problem" : "archive-badge pending");
-    return `<div class="archive-card" onclick="openDetails('${j.id}')">
-      ${photo ? `<img src="${miskEscape(photo)}" loading="lazy" onerror="this.style.display='none'">` : `<div style="width:56px;height:56px;border-radius:10px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:22px">🗂️</div>`}
-      <div style="flex:1;min-width:0">
-        <div class="a-title">${miskEscape(j.customer_name||"عميل غير محدد")} - ${miskEscape(j.order||"-")}</div>
-        <div class="a-meta">الأرضي: ${miskEscape(j.landline||"-")} | الموبايل: ${miskEscape(j.mobile||"-")}<br>الفني: ${miskEscape(getJobTech(j)||"غير مسند")} | الجهاز: ${miskEscape(j.device||"-")}<br>السيريال: ${miskEscape(j.serial||"غير مسجل")} | المستلم: ${miskEscape(j.recipient||"-")} | Up/Down: ${miskEscape(j.up_down||"-")}<br>${miskEscape(j.comment||"")}</div>
-      </div>
-      <span class="${badgeCls}">${miskEscape(j.status||"جديد")}</span>
-    </div>`;
-  }).join("") + (rows.length > 200 ? `<p style="text-align:center;color:#64748b">عرضنا أول 200 من ${rows.length} - ضيق البحث أو التاريخ</p>` : "");
+  // لو الصفحة القديمة موجودة
+  let oldList = document.getElementById("archiveList");
+  if(oldList){
+    oldList.innerHTML = cardsHtml;
+    let m = document.getElementById("archiveMsg");
+    if(m) m.innerText = `الأرشيف: ${rows.length} أوردر | تم التسليم: ${done} | مشاكل: ${problem}`;
+    return;
+  }
+  // لو احنا في صفحة الـ Dashboard ومفيش target، دور على حاوية الأرشيف بتاعته
+  let dashBox = document.querySelector("#archivePage, [data-page='archive'], .archive-workspace");
+  if(dashBox){
+    dashBox.innerHTML = filtersHtml;
+    dashBox.classList.remove("hidden"); dashBox.style.display = "block";
+  }
 }
-
 async function downloadDayArchiveWithPhotos(dateStr){
   let date = dateStr || archivePageDate || todayStr();
   if(date === "__all") date = todayStr();
