@@ -88,8 +88,98 @@ function closeStatusModal(){ document.getElementById("statusModal").style.displa
 function selectStatusOption(s){ document.getElementById("selectedStatusLabel").innerText="المختار: "+s; document.getElementById("selectedStatusLabel").dataset.val=s }
 async function confirmStatus(){ let st=document.getElementById("selectedStatusLabel").dataset.val; let cm=document.getElementById("statusComment").value.trim(); if(!st) return alert("اختار الحالة الأول"); let j=allJobs.find(x=>String(x.id)===String(currentStatusJobId)); if(!j) return alert("المهمة مش موجودة"); let {error}=await supabaseClient.from(TABLE).update({status:st, comment:cm}).eq("id", j.id); if(error) return alert("خطأ: "+error.message); j.status=st; j.comment=cm; closeStatusModal(); closeDetails(); renderJobs(); alert("تم حفظ الحالة: "+st); }
 async function isSerialInWarehouse(serial){ serial = String(serial || '').trim(); if(!serial) return false; if(allWarehouse.length && allWarehouse.some(w => String(w.serial||'').trim()===serial)) return true; const { data } = await supabaseClient.from(WAREHOUSE_TABLE).select('serial').eq('serial', serial).maybeSingle(); return !!data; }
-async function saveSerial(id){ let j=allJobs.find(x=>String(x.id)===String(id)); if(!j) return; let serial=cleanSerial(document.getElementById("dSerial").value); if(!serial) return alert("اكتب السيريال الأول"); if(!(await isSerialInWarehouse(serial))) return alert("السيريال ده مش موجود في المخزن!"); let up=j.up_down||upDownMap[id]; let rec=j.recipient||recipientMap[id]; if(!up) return alert("اختار Up / Down الأول"); if(!rec) return alert("اختار المستلم الأول"); if(!j.photo1) return alert("صور وش الجهاز الأول"); if(!j.photo2) return alert("صور ضهر الجهاز الأول"); if(!j.photo3) return alert("صور الايصال والبطاقة الأول"); let payload={serial, up_down:up, recipient:rec, status:"تم التسليم"}; let r1=await supabaseClient.from(TABLE).update({...payload, delivered_at:new Date().toISOString(), delivered_date:todayStr()}).eq("id", id); if(r1.error){ let r2=await supabaseClient.from(TABLE).update(payload).eq("id", id); if(r2.error) return alert("خطأ في الحفظ: "+r2.error.message); } Object.assign(j, payload); await registerDeliveredInWarehouse(j, serial); await loadWarehouse(); closeDetails(); renderJobs(); let txt="تم التسليم - السيريال: "+serial+" - العميل: "+(j.customer_name||"")+" - بتاريخ "+todayStr(); let phone=getFollowerPhone(); if(!phone){ alert(txt); } else { let clean=phone.replace(/\D/g,""); if(clean.startsWith("0")) clean="20"+clean.slice(1); if(clean.length===10) clean="20"+clean; window.open("https://wa.me/"+clean+"?text="+encodeURIComponent(txt),"_blank"); setTimeout(()=>{ alert("تم التسليم - اتسجل في المخزن"); }, 3000); } }
+async function saveSerial(id){
+  let j=allJobs.find(x=>String(x.id)===String(id));
+  if(!j) return;
+  let serial=cleanSerial(document.getElementById("dSerial").value);
+  if(!serial) return alert("اكتب السيريال الأول");
+  if(!(await isSerialInWarehouse(serial))) return alert("السيريال ده مش موجود في المخزن!");
+  let up=j.up_down||upDownMap[id];
+  let rec=j.recipient||recipientMap[id];
+  if(!up) return alert("اختار Up / Down الأول");
+  if(!rec) return alert("اختار المستلم الأول");
+  if(!j.photo1) return alert("صور وش الجهاز الأول");
+  if(!j.photo2) return alert("صور ضهر الجهاز الأول");
+  if(!j.photo3) return alert("صور الايصال والبطاقة الأول");
 
+  let payload={serial, up_down:up, recipient:rec, status:"تم التسليم"};
+  let r1=await supabaseClient.from(TABLE).update({...payload, delivered_at:new Date().toISOString(), delivered_date:todayStr()}).eq("id", id);
+  if(r1.error){
+    let r2=await supabaseClient.from(TABLE).update(payload).eq("id", id);
+    if(r2.error) return alert("خطأ في الحفظ: "+r2.error.message);
+  }
+  Object.assign(j, payload);
+  await registerDeliveredInWarehouse(j, serial);
+  await loadWarehouse();
+  closeDetails();
+  renderJobs();
+
+  // === النص اللي هيتبعت ===
+  let txt="تم التسليم ✅\n"
+    + "العميل: "+(j.customer_name||"")+"\n"
+    + "الأوردر: "+(j.order||"")+"\n"
+    + "الأرضي: "+(j.landline||"")+"\n"
+    + "الموبايل: "+(j.mobile||"")+"\n"
+    + "السيريال: "+serial+"\n"
+    + "الجهاز: "+(j.device||"")+"\n"
+    + "الفني: "+getJobTech(j)+"\n"
+    + "المستلم: "+rec+"\n"
+    + "Up / Down: "+up+"\n"
+    + "بتاريخ: "+todayStr()+"\n\n"
+    + "الصور:\n"
+    + (j.photo1||"")+"\n"
+    + (j.photo2||"")+"\n"
+    + (j.photo3||"");
+
+  // === 1. جرب الشير بتاع الموبايل الأول - الفني يختار واتساب ويختار الرقم بنفسه ===
+  try{
+    if(navigator.share){
+      let photos = [j.photo1, j.photo2, j.photo3].filter(Boolean);
+      let files = [];
+      // حاول تجيب الصور كملفات عشان تتبعت مع الشير
+      for(let u of photos){
+        try{
+          let res = await fetch(u);
+          let blob = await res.blob();
+          files.push(new File([blob], "photo.jpg", {type: blob.type||"image/jpeg"}));
+        }catch(e){}
+      }
+      if(files.length && navigator.canShare && navigator.canShare({files})){
+        await navigator.share({title: "تم التسليم - "+(j.customer_name||""), text: txt, files});
+        alert("تم التسليم - اتسجل في المخزن");
+        return;
+      } else {
+        await navigator.share({title: "تم التسليم - "+(j.customer_name||""), text: txt});
+        alert("تم التسليم - اتسجل في المخزن");
+        return;
+      }
+    }
+  }catch(e){
+    // لو الفني لغى الشير، منكملش على الواتساب القديم - هو اختار ميشيرش
+    if(String(e).includes("Abort") || e.name==="AbortError"){
+      alert("تم الحفظ - من غير ارسال");
+      return;
+    }
+  }
+
+  // === 2. لو الموبايل مفيهوش شير - ارجع للطريقة القديمة: واتساب رقم المتابع ===
+  let phone=getFollowerPhone();
+  if(!phone){
+    alert(txt);
+  } else {
+    let clean=phone.replace(/\D/g,"");
+    if(clean.startsWith("0")) clean="20"+clean.slice(1);
+    if(clean.length===10) clean="20"+clean;
+    window.open("https://wa.me/"+clean+"?text="+encodeURIComponent(txt),"_blank");
+    setTimeout(()=>{ alert("تم التسليم - اتسجل في المخزن"); }, 3000);
+  }
+}
+
+// دي كانت وهمية - خليها تنادي على نفس الدالة الأصلية
+function sendToFollowerOnly(){
+  if(currentDetailId) saveSerial(currentDetailId);
+  else alert("افتح التفاصيل الأول");
+}
 /* إضافة شغل */
 async function addJob(){ if(!userObj.isAdmin) return alert("الأدمن بس"); let techVal=getVal("a_tech"); let payload={ customer_name:getVal("a_customer"), landline:getVal("a_landline"), mobile:getVal("a_mobile"), code:getVal("a_code"), address:getVal("a_address"), order:getVal("a_order"), device:getVal("a_device"), tech:techVal, tech_name:techVal, status:"جديد", date:todayStr() }; if(!payload.customer_name||!payload.tech) return alert("اكتب اسم العميل واختار الفني"); if(!payload.order) return alert("اكتب رقم الأوردر"); let r = await insertJobSafe(payload); if(r.error){ let payload2 = { customer_name: payload.customer_name, address: payload.address, order: payload.order, landline: payload.landline, device: payload.device, tech: payload.tech, tech_name: payload.tech, status:"جديد", date:todayStr(), comment: "موبايل: "+payload.mobile+" | كود: "+payload.code }; let r2 = await insertJobSafe(payload2); if(r2.error){ alert("مش اتحفظ: "+r2.error.message); return; } } alert("تمت الإضافة"); ["a_customer","a_landline","a_mobile","a_code","a_address","a_order"].forEach(id=>{ let e=document.getElementById(id); if(e) e.value=""; }); activeFilter="pending"; visibleCount=10; await loadJobs(); }
 
