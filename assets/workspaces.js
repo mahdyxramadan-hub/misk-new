@@ -14,7 +14,6 @@ window.MiskViews={create({host,getJobs,getDevices,openJob,navigate,icon,identity
   const stat=(label,value,note,tone='cyan')=>`<article class="insight-stat ${tone}"><span>${label}</span><strong>${value}</strong><small>${note}</small></article>`;
   const empty=(message='لا توجد نتائج مطابقة للتصفية')=>`<div class="empty-state">${icon('check')}<strong>${message}</strong><span>يمكنك تغيير التصفية أو تحديث البيانات.</span></div>`;
   const table=(head,body)=>`<div class="table-scroll"><table class="data-table"><thead><tr>${head.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
-  /* FIX: كان => true - يعني أي مهمة تعتبر مهمة النهاردة */
   const isToday=j=>{
     if(!j || !j.created_at) return false;
     const d = new Date(j.created_at);
@@ -43,7 +42,6 @@ window.MiskViews={create({host,getJobs,getDevices,openJob,navigate,icon,identity
     return `<div class="insight-stats">${stat('تحتاج انتباهك',all.filter(a=>!reviews[a.key]).length,'تنبيهات لم تسجّل الاطلاع عليها','amber')}${stat('أولوية مرتفعة',all.filter(a=>a.severity==='high'&&!reviews[a.key]).length,'رفض زيارة أو تأخر 7 أيام أو نقص سيريال','red')}${stat('تأخر التنفيذ',all.filter(a=>a.kind==='overdue').length,'مهام انتظار عمرها 3 أيام فأكثر','purple')}${stat('تم الاطلاع',all.filter(a=>reviews[a.key]).length,'محفوظ لهذا الحساب في هذا المتصفح')}</div><div class="triage-note">${icon('shield')}<span>تسجيل الاطلاع لا يغلق المشكلة ولا يغيّر حالة المهمة. قد تظهر المهمة هنا بسبب تأخرها، وفي قائمة الانتظار لتنفيذها. تنبيه جودة البيانات يشمل الأوردرات بدون حالة.</span></div><div class="results-heading"><h2>مركز المتابعة</h2><span>${rows.length} تنبيه مطابق</span></div><div class="alert-cards">${pageRows.length?pageRows.map(a=>`<article class="alert-card panel ${a.severity}"><div class="alert-symbol">${icon(a.kind==='stock'?'box':a.kind==='overdue'?'clock':'shield')}</div><div class="alert-copy"><div class="alert-meta"><span class="severity ${a.severity}">${a.severity==='high'?'أولوية مرتفعة':'أولوية متوسطة'}</span><span>${labels[a.kind]}</span>${reviews[a.key]?'<span class="reviewed-label">تم الاطلاع</span>':''}</div><h3>${E(a.title)} <small>· ${E(a.job.customer_name||a.job.serial||'جهاز بالمخزن')}</small></h3><p>${E(a.reason)}</p><small>${E(a.job.order||a.id)} · ${E(D.tech(a.job))}</small></div><div class="alert-actions"><button class="secondary" ${a.entity==='job'?`data-open-job="${E(a.id)}"`:'data-view-action="warehouse"'}>${a.entity==='job'?'فتح المهمة':'فتح المخزن'} ${icon('arrow')}</button><button class="text-button" data-review="${E(a.key)}">${reviews[a.key]?'إلغاء تسجيل الاطلاع':'تسجيل الاطلاع'}</button></div></article>`).join(''):empty(state.review==='open'?'لا توجد تنبيهات جديدة ضمن هذه التصفية':'لا توجد تنبيهات مطابقة')}</div>${pagination(rows.length)}`;
   }
   function queueView(){
-    /* FIX: قايمة التنفيذ = مهام النهاردة بس + قيد الانتظار */
     const allToday=getJobs().filter(j=>D.pending(j) && isToday(j));
     const rows=D.queue(getJobs(),state).filter(j=>isToday(j));
     const pageRows=paginate(rows);
