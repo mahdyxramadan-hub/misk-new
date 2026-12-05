@@ -1150,9 +1150,15 @@ async function renderArchivePage(target){
       <h2>تقفيل اليوم - أرشيف الشغل</h2>
       <p>لما تقفل اليوم، الشغل بيتنقل هنا بكل حاجة: الصور، السيريال، الكومنت، Up/Down، المستلم. وبيتمسح من المهام بس عشان تاني يوم يبدأ فاضي.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-        <input id="archiveCloseDate" type="text" value="${miskEscape(archivePageDate === "__all" ? todayStr() : archivePageDate)}" style="flex:1;min-width:140px;padding:10px" placeholder="DD-MM-YYYY">
-        <button onclick="archiveJobs(document.getElementById('archiveCloseDate').value, false)" style="flex:1;min-width:180px;padding:12px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:800;cursor:pointer">📦 أرشف وقفل شغل اليوم - الكل</button>
-        <button onclick="archiveJobs(document.getElementById('archiveCloseDate').value, true)" style="flex:1;min-width:180px;padding:12px;border-radius:10px;border:0;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">أرشف اللي اتسلم بس</button>
+        ${(()=>{ 
+          let raw = (archivePageDate === "__all" ? todayStr() : archivePageDate) || todayStr();
+          let iso = raw;
+          let m = String(raw).match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+          if(m) iso = m[3]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[1]).padStart(2,"0");
+          return `<input id="archiveCloseDate" type="date" value="${miskEscape(iso)}" style="flex:1;min-width:140px;padding:10px">`;
+        })()}
+        <button type="button" data-archive-action="close-all" style="flex:1;min-width:180px;padding:12px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:800;cursor:pointer">📦 أرشف وقفل شغل اليوم - الكل</button>
+        <button type="button" data-archive-action="close-done" style="flex:1;min-width:180px;padding:12px;border-radius:10px;border:0;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">أرشف اللي اتسلم بس</button>
       </div>
     </div>
     <div class="panel">
@@ -1189,8 +1195,27 @@ async function renderArchivePage(target){
     if(ds) ds.onchange = ()=>{ archivePageDate = ds.value; draw(); };
     let ss = document.getElementById("archivePageStatusSel");
     if(ss) ss.onchange = ()=>{ archivePageStatus = ss.value; draw(); };
+    /* FIX: البحث كان بيعمل draw() كل حرف فيمسح الخانة من تحت ايدك - دلوقتي debounce + ترجيع الفوكس */
     let si = document.getElementById("archivePageSearchInput");
-    if(si) si.oninput = ()=>{ archivePageSearch = si.value; draw(); };
+    if(si){
+      si.oninput = ()=>{
+        archivePageSearch = si.value;
+        let pos = si.selectionStart;
+        clearTimeout(window.__archiveSearchTimer);
+        window.__archiveSearchTimer = setTimeout(()=>{
+          draw();
+          /* رجع الفوكس للبحث بعد الرسم */
+          let ni = document.getElementById("archivePageSearchInput");
+          if(ni){
+            ni.focus();
+            try{ ni.setSelectionRange(pos, pos); }catch(e){}
+          }
+        }, 300);
+      };
+      /* لو انت بتكتب - متخليش حاجة تانية تاخد الفوكس */
+      si.onfocus = ()=>{ window.__archiveTyping = true; };
+      si.onblur = ()=>{ window.__archiveTyping = false; };
+    }
   };
   draw();
 }
@@ -1240,6 +1265,8 @@ async function shareArchiveTicket(idx){
 document.addEventListener("click", (e)=>{
   let t = e.target.closest("button, div, a, li");
   if(!t) return;
+  /* FIX: متخليش كليك زرار الأرشفة يتحسب كـ تنقل لصفحة تانية */
+  if(e.target.closest("[data-archive-action]")) return;
   let txt = (t.innerText||"").trim();
   if(txt === "المخزن") saveLastPage("warehouse");
   else if(txt === "نظرة عامة" || txt.includes("Overview")) saveLastPage("overview");
