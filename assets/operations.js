@@ -162,22 +162,40 @@ async function saveSerial(id){
   }
   Object.assign(j, payload);
   await registerDeliveredInWarehouse(j, serial);
-  await refreshAfterAction();
-  closeDetails();
-   let photosLink = location.origin + location.pathname.replace(/[^\/]*$/, "") + "index.html?photos=" + encodeURIComponent(j.id);
+  let photosLink = location.origin + location.pathname.replace(/[^\/]*$/, "") + "index.html?photos=" + encodeURIComponent(j.id);
   let p1 = j.photo1 || j.photo_front || "";
   let p2 = j.photo2 || j.photo_back || "";
   let p3 = j.photo3 || j.photo_receipt || "";
-  let txt="تم التسليم ✅\n" + "العميل: "+(j.customer_name||"")+"\n" + "الأوردر: "+(j.order||"")+"\n" + "الأرضي: "+(j.landline||"")+"\n" + "الموبايل: "+(j.mobile||"")+"\n" + "السيريال: "+serial+"\n" + "الجهاز: "+(j.device||"")+"\n" + "الفني: "+getJobTech(j)+"\n" + "المستلم: "+rec+"\n" + "Up / Down: "+up+"\n" + "بتاريخ: "+todayStr()+"\n\n" + "الصور:\n" + p1 + "\n" + p2 + "\n" + p3 + "\n\n" + "صفحة الصور: " + photosLink;
+  let txt="تم التسليم ✅\n" + "العميل: "+(j.customer_name||"")+"\n" + "الأوردر: "+(j.order||"")+"\n" + "الأرضي: "+(j.landline||"")+"\n" + "الموبايل: "+(j.mobile||"")+"\n" + "السيريال: "+serial+"\n" + "الجهاز: "+(j.device||"")+"\n" + "الفني: "+getJobTech(j)+"\n" + "المستلم: "+rec+"\n" + "Up / Down: "+up+"\n" + "بتاريخ: "+todayStr()+"\n\n" + "صفحة الصور: " + photosLink;
   let phone=getFollowerPhone();
   if(!phone){ alert(txt); }
   else {
-    let clean=phone.replace(/\D/g,"");
-    if(clean.startsWith("0")) clean="20"+clean.slice(1);
-    if(clean.length===10) clean="20"+clean;
-    window.open("https://wa.me/"+clean+"?text="+encodeURIComponent(txt),"_blank");
-    setTimeout(()=>{ alert("تم التسليم - اتسجل في المخزن"); }, 3000);
+    let shared = false;
+    try{
+      let urls = [p1,p2,p3].filter(Boolean);
+      let files = [];
+      for(let i=0;i<urls.length;i++){
+        try{
+          let r = await fetch(urls[i]);
+          let b = await r.blob();
+          files.push(new File([b], "photo_"+(i+1)+".jpg", {type: b.type || "image/jpeg"}));
+        }catch(e){}
+      }
+      if(files.length && navigator.share && navigator.canShare && navigator.canShare({files: files})){
+        await navigator.share({text: txt, files: files});
+        shared = true;
+      }
+    }catch(e){}
+    if(!shared){
+      let clean=String(phone).replace(/\D/g,"");
+      if(clean.startsWith("0")) clean="20"+clean.slice(1);
+      if(clean.length===10) clean="20"+clean;
+      window.open("https://wa.me/"+clean+"?text="+encodeURIComponent(txt),"_blank");
+      setTimeout(()=>{ alert("تم التسليم - اتسجل في المخزن"); }, 3000);
+    }
   }
+  closeDetails();
+  await refreshAfterAction();
 }
 function sendToFollowerOnly(){ if(currentDetailId) saveSerial(currentDetailId); else alert("افتح التفاصيل الأول"); }
 /* إضافة شغل */
