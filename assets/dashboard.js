@@ -144,7 +144,6 @@
       if(!loadState.jobs){['total','done','pending'].forEach(id=>$('metric-'+id).textContent='—');$('healthPercent').textContent='—';$('recentActivity').innerHTML='<div class="empty-state">'+(loadErrors.jobs?'تعذر تحميل المهام. أعد المحاولة من الإعدادات.':'جارٍ تحميل المهام…')+'</div>';}
       if(!loadState.warehouse)$('metric-devices').textContent='—';
     }
-    /* FIX: متعملش views.refresh() وانت في الأرشيف - كان بيعيد رسم كل حاجة */
     if(shell.dataset.view!=='archive' && shell.dataset.view!=='warehouse' && shell.dataset.view!=='team'){
       views.refresh();
     }
@@ -154,7 +153,6 @@
     if(!VALID_PAGES.includes(id)) return;
     try{ localStorage.setItem("misk_last_page", id); }catch(e){}
   }
-  /* FIX: منع إعادة رسم الأرشيف ورا بعض - سبب التنوير */
   let lastArchiveRender = 0;
   let archivePageReady = false;
   function renderArchiveSafe(force){
@@ -163,13 +161,11 @@
       return;
     }
     const now = Date.now();
-    /* لو اترسم من أقل من 800ms ومتطلبش force - متعيدش الرسم */
     if(!force && archivePageReady && (now - lastArchiveRender) < 800) return;
     lastArchiveRender = now;
     archivePageReady = true;
     try{ renderArchivePage(); }catch(e){ $('archivePage').innerHTML='<div class="panel"><h3>خطأ في عرض الأرشيف</h3><p>'+escape(e.message)+'</p></div>'; console.error(e); }
   }
-  /* FIX: زرار الأرشفة بيتعامل هنا مرة واحدة - مش onclick جوة HTML بيتكسر مع كل رسم */
   document.addEventListener('click', (e)=>{
     const btn = e.target.closest('[data-archive-action]');
     if(!btn) return;
@@ -177,9 +173,7 @@
     e.stopPropagation();
     const action = btn.dataset.archiveAction;
     const dateInput = document.getElementById('archiveCloseDate');
-    /* التاريخ من الخانة نفسها - مش من متغير قديم */
     let dateVal = (dateInput?.value||'').trim();
-    /* لو الخانة type=date هتكون YYYY-MM-DD - حولها لـ DD-MM-YYYY */
     if(/^\d{4}-\d{2}-\d{2}$/.test(dateVal)){
       const p = dateVal.split('-');
       dateVal = p[2]+'-'+p[1]+'-'+p[0];
@@ -190,7 +184,6 @@
     if(action==='close-all' || action==='close-done'){
       if(typeof archiveJobs==='function'){
         archiveJobs(dateVal, action==='close-done');
-        /* بعد الأرشفة - ارسم تاني بعد ثانية */
         setTimeout(()=>{ archivePageReady=false; renderArchiveSafe(true); }, 1200);
       } else {
         alert('دالة archiveJobs مش موجودة - اتأكد ان operations.js الجديد اترفع');
@@ -201,10 +194,8 @@
       renderArchiveSafe(true);
     }
   });
-  /* FIX: تغيير التاريخ والفلاتر من غير ما نمسح الصفحة كلها */
   document.addEventListener('change', (e)=>{
     if(e.target && e.target.id==='archiveCloseDate'){
-      /* احفظ اللي كتبه المستخدم - متخليش render يرجعه لتاريخ النهاردة */
       try{ window.archivePageDate = e.target.value; }catch(_){}
       if(typeof archivePageDate!=='undefined'){ try{ archivePageDate = e.target.value; }catch(_){} }
     }
@@ -235,14 +226,12 @@
       $('pageTitle').textContent = admin ? 'الأرشيف' : 'أرشيفي';
       $('breadcrumbLabel').textContent='Archive';
       $('pageSubtitle').textContent = admin ? 'تقفيل اليوم وتصفح الشغل المتأرشف - للأدمن فقط' : 'عدد الأوردرات اللي قفلتها كل يوم - متراكم بالأيام';
-      /* لو انت already في الأرشيف والصفحة مرسومة - متعيدش الرسم */
       if(archivePageReady && $('archivePage').innerHTML.trim().length>50){
         return;
       }
       renderArchiveSafe(false);
       return;
     } else {
-      /* خرجت من الأرشيف - صفر العلامة عشان لما ترجع يرسم من جديد */
       archivePageReady = false;
     }
     if(isTeam){
@@ -319,9 +308,8 @@
       route(target);
       refresh();
     },
-    /* عشان operations.js يطلب إعادة رسم الأرشيف بعد الأرشفة */
     refreshArchive(){ archivePageReady=false; renderArchiveSafe(true); }
   };
   if(preview)window.MiskDashboard.show();
-  if(!preview && $('warehouseList'))new MutationObserver(()=>refresh()).observe($('warehouseList'),{childList:true});
+  // تم حذف MutationObserver اللي كان هنا - كان بيهنج السيستم
 })();
