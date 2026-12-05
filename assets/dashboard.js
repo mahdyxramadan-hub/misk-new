@@ -45,21 +45,15 @@
     }
     demoJobs.reverse();
   }
-
-  // ===== FIX 1: المهام = شغل النهاردة بس، الأرشيف مفصول تماماً =====
-  // قبل كده كان بيدمج archivedJobs مع base، فالأرشيف كان بيظهر في المهام والتحليلات
   const isAdminUser = () => {
     if(preview) return true;
-    // userObj.isAdmin موجود عندك، و role ممكن يكون admin / super_admin
     return !!(userObj?.isAdmin || ['admin','super_admin','superadmin'].includes(String(userObj?.role||'').toLowerCase()));
   };
   const getJobs = () => {
     if(preview) return demoJobs;
     const base = (typeof myJobsBase==='function' ? myJobsBase() : []);
-    // مهم: لا تدمج الأرشيف هنا أبداً. الأرشيف له صفحة مستقلة.
     return [...base];
   };
-  // الأرشيف الخام - يستخدم في صفحة الأرشيف فقط
   const getArchivedJobs = () => {
     if(preview) return [];
     try{
@@ -71,13 +65,12 @@
       return archived;
     }catch(e){ return []; }
   };
-  // تجميع أرشيف الفني بالأيام: 04-12-2026 -> 6 ، 05-12-2026 -> 10
   const getTechArchiveSummary = () => {
     const map = new Map();
     getArchivedJobs().forEach(a=>{
       const d = a.delivered_at || a.archive_date || a.closed_at || a.created_at;
       if(!d) return;
-      const key = new Date(d).toLocaleDateString('en-GB'); // DD/MM/YYYY
+      const key = new Date(d).toLocaleDateString('en-GB');
       map.set(key, (map.get(key)||0)+1);
     });
     return [...map.entries()].sort((a,b)=>{
@@ -86,9 +79,7 @@
       return pb.localeCompare(pa);
     }).map(([date,count])=>({date,count}));
   };
-  // نعرضهم لـ operations.js عشان صفحة الأرشيف تستخدمهم
   window.MiskArchive = { getArchivedJobs, getTechArchiveSummary, isAdminUser };
-
   const getDevices = () => preview ? Array.from({length:128},(_,i)=>({id:`device-${i}`,serial:`MSK-${1000+i}`,device:i<74?'ONT':i<111?'ONU':'Router',date_received:new Date(Date.now()-(i<4?65:8)*86400000).toISOString(),tech:'أحمد علي'})) : (typeof myWarehouse==='function' ? myWarehouse():[]);
   const toast = message => { $('toast').textContent=message; $('toast').classList.add('visible'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>$('toast').classList.remove('visible'),3500); };
   const isProblem = j => ['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status);
@@ -153,19 +144,76 @@
       if(!loadState.jobs){['total','done','pending'].forEach(id=>$('metric-'+id).textContent='—');$('healthPercent').textContent='—';$('recentActivity').innerHTML='<div class="empty-state">'+(loadErrors.jobs?'تعذر تحميل المهام. أعد المحاولة من الإعدادات.':'جارٍ تحميل المهام…')+'</div>';}
       if(!loadState.warehouse)$('metric-devices').textContent='—';
     }
-    views.refresh();
+    /* FIX: متعملش views.refresh() وانت في الأرشيف - كان بيعيد رسم كل حاجة */
+    if(shell.dataset.view!=='archive' && shell.dataset.view!=='warehouse' && shell.dataset.view!=='team'){
+      views.refresh();
+    }
   }
   const VALID_PAGES = ['overview','analytics','all','problem','pending','warehouse','team','archive','settings','create'];
   function savePage(id){
     if(!VALID_PAGES.includes(id)) return;
     try{ localStorage.setItem("misk_last_page", id); }catch(e){}
   }
+  /* FIX: منع إعادة رسم الأرشيف ورا بعض - سبب التنوير */
+  let lastArchiveRender = 0;
+  let archivePageReady = false;
+  function renderArchiveSafe(force){
+    if(typeof renderArchivePage!=='function'){
+      $('archivePage').innerHTML='<div class="panel"><h3>دالة الأرشيف مش متضافة لسه</h3><p>لازم تلصق كود <b>renderArchivePage</b> في ملف <b>operations.js</b> وبعدين اعمل ريفريش.</p></div>';
+      return;
+    }
+    const now = Date.now();
+    /* لو اترسم من أقل من 800ms ومتطلبش force - متعيدش الرسم */
+    if(!force && archivePageReady && (now - lastArchiveRender) < 800) return;
+    lastArchiveRender = now;
+    archivePageReady = true;
+    try{ renderArchivePage(); }catch(e){ $('archivePage').innerHTML='<div class="panel"><h3>خطأ في عرض الأرشيف</h3><p>'+escape(e.message)+'</p></div>'; console.error(e); }
+  }
+  /* FIX: زرار الأرشفة بيتعامل هنا مرة واحدة - مش onclick جوة HTML بيتكسر مع كل رسم */
+  document.addEventListener('click', (e)=>{
+    const btn = e.target.closest('[data-archive-action]');
+    if(!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const action = btn.dataset.archiveAction;
+    const dateInput = document.getElementById('archiveCloseDate');
+    /* التاريخ من الخانة نفسها - مش من متغير قديم */
+    let dateVal = (dateInput?.value||'').trim();
+    /* لو الخانة type=date هتكون YYYY-MM-DD - حولها لـ DD-MM-YYYY */
+    if(/^\d{4}-\d{2}-\d{2}$/.test(dateVal)){
+      const p = dateVal.split('-');
+      dateVal = p[2]+'-'+p[1]+'-'+p[0];
+    }
+    if(!dateVal){
+      try{ dateVal = (typeof todayStr==='function' ? todayStr() : new Date().toLocaleDateString('en-GB').replace(/\//g,'-')); }catch(_){ dateVal=''; }
+    }
+    if(action==='close-all' || action==='close-done'){
+      if(typeof archiveJobs==='function'){
+        archiveJobs(dateVal, action==='close-done');
+        /* بعد الأرشفة - ارسم تاني بعد ثانية */
+        setTimeout(()=>{ archivePageReady=false; renderArchiveSafe(true); }, 1200);
+      } else {
+        alert('دالة archiveJobs مش موجودة - اتأكد ان operations.js الجديد اترفع');
+      }
+    }
+    if(action==='refresh-archive'){
+      archivePageReady=false;
+      renderArchiveSafe(true);
+    }
+  });
+  /* FIX: تغيير التاريخ والفلاتر من غير ما نمسح الصفحة كلها */
+  document.addEventListener('change', (e)=>{
+    if(e.target && e.target.id==='archiveCloseDate'){
+      /* احفظ اللي كتبه المستخدم - متخليش render يرجعه لتاريخ النهاردة */
+      try{ window.archivePageDate = e.target.value; }catch(_){}
+      if(typeof archivePageDate!=='undefined'){ try{ archivePageDate = e.target.value; }catch(_){} }
+    }
+  });
   function route(id){
         if(id === 'inventory') id = 'warehouse';
     id = VALID_PAGES.includes(id) ? id : 'overview';
     savePage(id);
     if(!preview && ['team','create'].includes(id) && !userObj?.isAdmin){toast('هذا القسم متاح للمسؤول فقط');return;}
-    // الأرشيف مسموح للكل، لكن المحتوى بيختلف حسب الصلاحية - شوف renderArchivePage في operations.js
     shell.dataset.view=id; shell.classList.remove('menu-open');
     document.querySelector('.mobile-menu').setAttribute('aria-expanded','false');
     shell.querySelectorAll('[data-route].nav-item').forEach(el=>{const active=el.dataset.route===id; el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
@@ -183,17 +231,19 @@
     $('teamPage').style.display = isTeam ? 'block' : 'none';
     $('archivePage').style.display = isArchive ? 'block' : 'none';
     if(isArchive){
-      // ===== FIX 2: عنوان الأرشيف حسب الدور =====
       const admin = isAdminUser();
       $('pageTitle').textContent = admin ? 'الأرشيف' : 'أرشيفي';
       $('breadcrumbLabel').textContent='Archive';
       $('pageSubtitle').textContent = admin ? 'تقفيل اليوم وتصفح الشغل المتأرشف - للأدمن فقط' : 'عدد الأوردرات اللي قفلتها كل يوم - متراكم بالأيام';
-      if(typeof renderArchivePage==='function'){
-        try{ renderArchivePage(); }catch(e){ $('archivePage').innerHTML='<div class="panel"><h3>خطأ في عرض الأرشيف</h3><p>'+escape(e.message)+'</p></div>'; console.error(e); }
-      } else {
-        $('archivePage').innerHTML='<div class="panel"><h3>دالة الأرشيف مش متضافة لسه</h3><p>لازم تلصق كود <b>renderArchivePage</b> في ملف <b>operations.js</b> وبعدين اعمل ريفريش.</p></div>';
+      /* لو انت already في الأرشيف والصفحة مرسومة - متعيدش الرسم */
+      if(archivePageReady && $('archivePage').innerHTML.trim().length>50){
+        return;
       }
+      renderArchiveSafe(false);
       return;
+    } else {
+      /* خرجت من الأرشيف - صفر العلامة عشان لما ترجع يرسم من جديد */
+      archivePageReady = false;
     }
     if(isTeam){
       $('pageTitle').textContent='الفريق';
@@ -227,7 +277,6 @@
       if($('demoRows')){const render=()=>{$('demoRows').innerHTML=items.filter(j=>(j.customer_name+j.order).includes($('demoSearch').value)).slice(0,20).map(j=>`<div class="demo-job"><strong>${escape(j.customer_name)}</strong><span>${j.order}</span><span class="status-badge">${j.status}</span></div>`).join('')||'<p>لا توجد نتائج</p>';};$('demoSearch').addEventListener('input',render);render();}
     } else if(!preview && !overview && id!=='settings'){
       app.classList.remove('hidden');
-      // FIX 3: المهام مفيهاش أرشيف ولا تقفيل - app.dataset.section jobs بس
       app.dataset.section=['team','create'].includes(id)?'admin':'jobs';
       if(!['team','create','archive'].includes(id)) showTab(id, null);
       if(id==='create') {const boxes=app.querySelectorAll('.admin-box'); boxes.forEach(b=>b.classList.remove('open'));boxes[0]?.classList.add('open');$('a_customer')?.focus();}
@@ -255,7 +304,6 @@
       if(!preview){
         $('profileName').textContent=userObj?.name||userObj?.username||'MISK';
         $('profileRole').textContent=userObj?.isAdmin?'مسؤول النظام':'فني عمليات';
-        // الفريق للأدمن بس، الأرشيف للكل لكن بمحتوى مختلف
         ['team'].forEach(id=>{const el=shell.querySelector(`[data-route="${id}"]`); if(el) el.hidden=!userObj?.isAdmin;});
         const archEl = shell.querySelector('[data-route="archive"]');
         if(archEl){
@@ -270,7 +318,9 @@
       if(!VALID_PAGES.includes(target)) target = 'overview';
       route(target);
       refresh();
-    }
+    },
+    /* عشان operations.js يطلب إعادة رسم الأرشيف بعد الأرشفة */
+    refreshArchive(){ archivePageReady=false; renderArchiveSafe(true); }
   };
   if(preview)window.MiskDashboard.show();
   if(!preview && $('warehouseList'))new MutationObserver(()=>refresh()).observe($('warehouseList'),{childList:true});
