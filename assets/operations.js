@@ -102,54 +102,47 @@ async function uploadSheetFast(){
   if(!files.length) return alert("اختار ملف الأول");
   if(!userObj?.isAdmin) return alert("الأدمن بس");
   let sheetDate = getJobsSheetDate();
+  let fileName = files[0].name;
 
-  // === 1. اقرأ الشيت وحسب بصمته ===
+  // اقرأ الشيت الأول
   let allToCheck = [];
-  let fileNames = [];
   for(let f of files){
-    fileNames.push(f.name);
     let buf=await f.arrayBuffer();
     let wb=XLSX.read(buf,{type:"array"});
     allToCheck.push(...parseJobsRows(wb).map(x=> ({...x, date: sheetDate})));
   }
   if(!allToCheck.length) return alert("الشيت فاضي");
-
   let orders = [...new Set(allToCheck.map(x=> String(x.order)))].sort();
-  // بصمة المحتوى - لو غيرت اسم الملف بس، برضه هيتمسك
-  let ordersHash = orders.join("|").length + "-" + orders.length + "-" + orders.slice(0,5).join(",") + "-" + orders.slice(-5).join(",");
-  // هاش أقوى
-  try{
-    let enc = new TextEncoder().encode(orders.join(","));
-    let bufHash = await crypto.subtle.digest("SHA-256", enc);
-    ordersHash = [...new Uint8Array(bufHash)].map(b=>b.toString(16).padStart(2,"0")).join("");
-  }catch(e){}
+  let ordersHash = orders.join(",");
 
-  // === 2. هل الشيت ده اترفع قبل كده؟ باسم أو محتوى ===
-  let {data: prevUpload} = await supabaseClient.from("sheet_uploads")
-    .select("*")
-    .eq("sheet_date", sheetDate)
-    .or(`file_name.in.(${fileNames.map(n=>'"'+n.replace(/"/g,"")+'"').join(",")}),orders_hash.eq.${ordersHash}`)
-    .limit(5);
+  // === هنا المنع الحقيقي - قبل أي تأكيد رفع ===
+  // 1) نفس اسم الملف + نفس التاريخ
+  let {data: byName} = await supabaseClient.from("sheet_uploads")
+    .select("*").eq("file_name", fileName).eq("sheet_date", sheetDate).limit(1);
 
-  if(prevUpload && prevUpload.length){
-    let p = prevUpload[0];
-    return alert(`⛔ الشيت ده اترفع قبل كده!\n\nاسم الملف اللي اترفع: ${p.file_name}\nاسم الملف اللي بتحاول ترفعه دلوقتي: ${fileNames.join(", ")}\nتاريخ الشيت: ${p.sheet_date}\nعدد الأوردرات فيه: ${p.orders_count}\nاترفع يوم: ${p.created_at ? fmtDate(p.created_at) : ""}\n\nمش هينفع يترفع تاني - لو عايز ترفعه تاني امسحه من الشغل الأول.`);
+  if(byName && byName.length){
+    return alert(`⛔ ممنوع - الشيت ده اترفع قبل كده!\n\nالملف: ${byName[0].file_name}\nالتاريخ: ${byName[0].sheet_date}\nعدد الأوردرات: ${byName[0].orders_count}\n\nمش هيترفع تاني.`);
   }
 
-  // === 3. هل فيه أوردرات منه متأرشفة قبل كده؟ ===
+  // 2) نفس المحتوى حتى لو غيرت اسم الملف
+  let {data: byHash} = await supabaseClient.from("sheet_uploads")
+    .select("*").eq("orders_hash", ordersHash).eq("sheet_date", sheetDate).limit(1);
+
+  if(byHash && byHash.length){
+    return alert(`⛔ ممنوع - نفس الشيت بس باسم مختلف!\n\nاترفع قبل كده باسم: ${byHash[0].file_name}\nوانت بتحاول ترفعه دلوقتي باسم: ${fileName}\nالتاريخ: ${sheetDate}\n\nمش هيترفع تاني.`);
+  }
+
+  // 3) أوردرات متأرشفة
   let archivedOrders = new Set();
-  let archivedSampleDate = "";
   for(let i=0;i<orders.length;i+=500){
-    let {data} = await supabaseClient.from("sheet_uploads").select("order,archive_date").in("order", orders.slice(i,i+500)).limit(10000);
-    // غلطة مقصودة - بنقرأ من الأرشيف مش من sheet_uploads
-    let {data: arch} = await supabaseClient.from(ARCHIVE_TABLE).select("order,archive_date").in("order", orders.slice(i,i+500)).limit(10000);
-    (arch||[]).forEach(x=>{ archivedOrders.add(String(x.order)); if(!archivedSampleDate) archivedSampleDate = x.archive_date || ""; });
+    let {data} = await supabaseClient.from(ARCHIVE_TABLE).select("order,archive_date").in("order", orders.slice(i,i+500)).limit(10000);
+    (data||[]).forEach(x=> archivedOrders.add(String(x.order)));
   }
   if(archivedOrders.size){
-    if(!confirm(`⛔ فيه ${archivedOrders.size} أوردر من الشيت ده متأرشف قبل كده بتاريخ ${archivedSampleDate}\nتكمل وهنخطيهم؟`)) return;
+    if(!confirm(`⛔ فيه ${archivedOrders.size} أوردر متأرشف قبل كده - هنخطيهم ونكمل؟`)) return;
   }
 
-  if(!confirm(`هترفع شيت بتاريخ: ${sheetDate}\nالملف: ${fileNames.join(", ")}\nعدد الأوردرات: ${allToCheck.length}`)) return;
+  if(!confirm(`هترفع شيت بتاريخ: ${sheetDate}\nالملف: ${fileName}\nعدد الأوردرات: ${allToCheck.length}`)) return;
 
   autoOn = false;
   let msgEl = document.getElementById("uploadMsg");
@@ -170,11 +163,10 @@ async function uploadSheetFast(){
       else if(exSet.has(String(x.order)+"|"+sheetDate)) skipped++;
       else toInsert.push(x);
     }
-    // لو كل الشيت مكرر - وقف ومتسجلوش إنه اترفع
     if(!toInsert.length){
       if(prog) prog.style.display="none";
       autoOn = true;
-      return alert(`الشيت ده كله مكرر - مفيش حاجة جديدة تترفع\nمكرر في الشغل: ${skipped}\nمتأرشف: ${skippedArchive}`);
+      return alert(`الشيت ده كله مكرر - مفيش حاجة جديدة\nمكرر: ${skipped} - متأرشف: ${skippedArchive}`);
     }
     for(let i=0;i<toInsert.length;i+=500){
       let chunk = toInsert.slice(i, i+500);
@@ -191,16 +183,14 @@ async function uploadSheetFast(){
       if(progBar) progBar.style.width = Math.round(((i+chunk.length)/Math.max(1,toInsert.length))*100)+"%";
       if(msgEl) msgEl.innerText=`جاري... تم رفع ${total}`;
     }
-    // === 4. سجل إن الشيت ده اترفع - باسمه وبصمته ===
-    for(let fn of fileNames){
-      await supabaseClient.from("sheet_uploads").insert([{
-        file_name: fn,
-        sheet_date: sheetDate,
-        orders_count: allToCheck.length,
-        orders_hash: ordersHash,
-        uploaded_by: userObj?.name || ""
-      }]);
-    }
+    // سجل إن الشيت ده اترفع
+    await supabaseClient.from("sheet_uploads").insert([{
+      file_name: fileName,
+      sheet_date: sheetDate,
+      orders_count: allToCheck.length,
+      orders_hash: ordersHash,
+      uploaded_by: userObj?.name || ""
+    }]);
   }catch(e){ alert("خطأ في الرفع: "+e.message); }
   if(prog) prog.style.display="none";
   if(progBar) progBar.style.width="0%";
@@ -210,7 +200,6 @@ async function uploadSheetFast(){
   if(inp) inp.value="";
   loadJobs();
 }
-/* FIX 1: تحميل شيت اليوم بالابديت */
 function downloadJobsTemplate(){
   let rows = myJobsBase();
   let sheetDate = "";
