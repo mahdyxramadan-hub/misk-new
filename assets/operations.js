@@ -1,4 +1,4 @@
-/* operations.js - MISK IT - نسخة نظيفة v5 - تعديل جذري - الأرشفة بتاريخ الأوردر نفسه */
+/* operations.js - MISK IT - نسخة نظيفة v6 - كاملة سليمة - الأرشيف + المخزون + تحميل بالصور */
 let autoOn = true;
 let silentSec = 30;
 const SUPABASE_URL = "https://wpbjdxjozibqcoyrmxlc.supabase.co";
@@ -16,7 +16,7 @@ let recipientMap = {}, upDownMap = {};
 let cachedTechNames = [];
 let jobsRequest = null, warehouseRequest = null;
 let _autoLoginDone = false;
-let archivePageDate = "", archivePageSearch = "", archivePageStatus = "all";
+let archivePageDate = "__all", archivePageSearch = "", archivePageStatus = "all";
 
 const miskEscape = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function norm(s){ return String(s||"").trim().toLowerCase().replace(/[\u064B-\u0652]/g,"").replace(/أ|إ|آ/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ") }
@@ -88,7 +88,6 @@ async function registerDeliveredInWarehouse(job, serial){
   if(idx>=0) allWarehouse[idx] = {...allWarehouse[idx], ...payload};
   return true;
 }
-/* إصلاح مرة واحدة للأوردرات القديمة اللي اتسلمت قبل التعديل - شغلها من الكونسول: fixDeliveredWarehouse() */
 async function fixDeliveredWarehouse(){
   let deliveredJobs = [...(allJobs||[]), ...(archivedJobs||[])].filter(j=> j.status==="تم التسليم" && j.serial);
   let fixed = 0, notFound = 0;
@@ -296,7 +295,11 @@ function downloadJobsTemplate(){
   alert(`نزل ${rows.length} أوردر - بالسيريال والحالة والكومنت والمستلم`);
 }
 /* الأرشيف */
-async function loadArchive(){ let {data}=await supabaseClient.from(ARCHIVE_TABLE).select("*").order("created_at",{ascending:false}).limit(50000); archivedJobs=data||[]; try{ const ap=document.getElementById("archivePage"); if(ap && !ap.classList.contains("hidden") && typeof renderArchivePage==="function") renderArchivePage(); }catch(e){} }
+async function loadArchive(){
+  let {data}=await supabaseClient.from(ARCHIVE_TABLE).select("*").order("created_at",{ascending:false}).limit(50000);
+  archivedJobs=data||[];
+  try{ if(typeof renderArchivePage==="function") renderArchivePage(); }catch(e){}
+}
 async function archiveJobs(onlyDelivered){
   if(!userObj?.isAdmin) return alert("الأدمن بس");
   let toArchive = onlyDelivered ? allJobs.filter(j=> j.status==="تم التسليم") : allJobs;
@@ -324,8 +327,14 @@ async function archiveJobs(onlyDelivered){
   await refreshAfterAction();
 }
 function archiveTodayJobs(){ return archiveJobs(false); }
-function getArchiveRows(date){ if(!date && archivePageDate && archivePageDate!=="__all") date = archivePageDate; date = date || todayStr(); let all = archivedJobs || []; if(!userObj?.isAdmin && userObj?.name){ all = all.filter(a=> normTechKey(getJobTech(a))===normTechKey(userObj.name)); } if(date==="__all" || !date) return all; return all.filter(a => (a.archive_date || fmtDate(a.created_at)) === date); }
-function exportArchive(mode){ let date = (archivePageDate && archivePageDate!=="__all") ? archivePageDate : todayStr(); let rows = getArchiveRows(date); if(!rows.length) return alert("مفيش أرشيف لليوم ده"); if(!mode){ let choice = prompt("1 = الكل\n2 = تم التسليم بس\n3 = عليه ابديت بس\n4 = فاضي بس", "1"); if(choice === "2") mode = "done"; else if(choice === "3") mode = "updated"; else if(choice === "4") mode = "empty"; else mode = "all"; } if(mode === "done") rows = rows.filter(r => r.status === "تم التسليم"); if(mode === "updated") rows = rows.filter(r => r.comment && r.comment.trim() !== "" && r.status !== "تم التسليم"); if(mode === "empty") rows = rows.filter(r => !r.serial || r.serial === "لسه" || !r.status || r.status === "جديد"); if(!rows.length) return alert("مفيش شغل بالنوع ده"); let ws = XLSX.utils.json_to_sheet(rows.map(r => ({العميل:r.customer_name, الأوردر:r.order, الأرضي:r.landline, الموبايل:r.mobile, الفني:getJobTech(r), السيريال:r.serial, الحالة:r.status, الكومنت:r.comment, التاريخ:(r.archive_date||fmtDate(r.created_at))}))); let wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "ارشيف"); XLSX.writeFile(wb, `ارشيف-${date}-${mode}.xlsx`); }
+function getArchiveRows(date){
+  if(!date) date = archivePageDate || "__all";
+  let all = archivedJobs || [];
+  if(!userObj?.isAdmin && userObj?.name){ all = all.filter(a=> normTechKey(getJobTech(a))===normTechKey(userObj.name)); }
+  if(date==="__all" || !date) return all;
+  return all.filter(a => (a.archive_date || fmtDate(a.created_at)) === date);
+}
+function exportArchive(mode){ let date = (archivePageDate && archivePageDate!=="__all") ? archivePageDate : todayStr(); let rows = getArchiveRows(archivePageDate); if(!rows.length) return alert("مفيش أرشيف لليوم ده"); if(!mode){ let choice = prompt("1 = الكل\n2 = تم التسليم بس\n3 = عليه ابديت بس\n4 = فاضي بس", "1"); if(choice === "2") mode = "done"; else if(choice === "3") mode = "updated"; else if(choice === "4") mode = "empty"; else mode = "all"; } if(mode === "done") rows = rows.filter(r => r.status === "تم التسليم"); if(mode === "updated") rows = rows.filter(r => r.comment && r.comment.trim() !== "" && r.status !== "تم التسليم"); if(mode === "empty") rows = rows.filter(r => !r.serial || r.serial === "لسه" || !r.status || r.status === "جديد"); if(!rows.length) return alert("مفيش شغل بالنوع ده"); let ws = XLSX.utils.json_to_sheet(rows.map(r => ({العميل:r.customer_name, الأوردر:r.order, الأرضي:r.landline, الموبايل:r.mobile, الفني:getJobTech(r), السيريال:r.serial, الحالة:r.status, الكومنت:r.comment, التاريخ:(r.archive_date||fmtDate(r.created_at))}))); let wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "ارشيف"); XLSX.writeFile(wb, `ارشيف-${date}-${mode}.xlsx`); }
 async function downloadEndOfDay(){ if(!userObj.isAdmin) return alert("الأدمن بس"); let date=todayStr(); let dayRows = (archivedJobs||[]).filter(a=> (a.archive_date||fmtDate(a.created_at))===date); if(!dayRows.length) return alert("مفيش أرشيف لليوم ده"); let done=dayRows.filter(j=>j.status==="تم التسليم"); let updated=dayRows.filter(j=>["تأجيل","لم يتم الرد","رفض الزيارة"].includes(j.status) || (j.comment||"").trim()!==""); let zip=new JSZip(); let folder=zip.folder("انهاء-اليوم-"+date); let ws1=XLSX.utils.json_to_sheet(done.map(r=>({العميل:r.customer_name, الأوردر:r.order, الأرضي:r.landline, الموبايل:r.mobile, الفني:getJobTech(r), السيريال:r.serial, الجهاز:r.device, تاريخ_القفل:r.archive_date||date, المستلم:r.recipient, Up_Down:r.up_down}))); let wb1=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb1, ws1, "تم التسليم"); folder.file(`تم-التسليم-${date}.xlsx`, XLSX.write(wb1,{bookType:"xlsx", type:"array"})); let ws2=XLSX.utils.json_to_sheet(updated.map(r=>({العميل:r.customer_name, الأوردر:r.order, الأرضي:r.landline, الفني:getJobTech(r), الحالة:r.status, الكومنت:r.comment, السيريال:r.serial||""}))); let wb2=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb2, ws2, "تأجيل-ابديت"); folder.file(`تأجيل-ابديت-${date}.xlsx`, XLSX.write(wb2,{bookType:"xlsx", type:"array"})); let blob=await zip.generateAsync({type:"blob"}); let a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`انهاء-اليوم-${date}.zip`; a.click(); }
 async function deleteOneJob(){ if(!userObj.isAdmin) return alert("الأدمن بس"); let order=document.getElementById("delOrderId").value.trim(); if(!order) return alert("اكتب رقم الأوردر"); if(!confirm("متأكد تمسح الأوردر رقم "+order+"؟")) return; let {data}=await supabaseClient.from(TABLE).select("id").eq("order", order); if(!data || !data.length) return alert("رقم الأوردر ده مش موجود"); for(let r of data) await supabaseClient.from(TABLE).delete().eq("id", r.id); alert("تم مسح الأوردر رقم "+order); await refreshAfterAction(); }
 async function deleteLandlineOnly(){ if(!userObj.isAdmin) return alert("الأدمن بس"); let order=document.getElementById("delOrderId").value.trim(); if(!order) return alert("اكتب رقم الأوردر"); if(!confirm("تمسح الرقم الأرضي بس من الأوردر رقم "+order+"؟")) return; await supabaseClient.from(TABLE).update({landline:""}).eq("order", order); alert("تم مسح الرقم الأرضي"); await refreshAfterAction(); }
@@ -375,7 +384,7 @@ async function clearTechCustody(){ if(!userObj?.isAdmin) return alert("الأد�
 async function openTransferSerialModal(){ if(!userObj?.isAdmin) return alert("الأدمن بس"); await transferOneSerial(); }
 /* صفحة الفريق */
 async function renderTeamPage(target){ let boxes = []; if(target) boxes.push(target); document.querySelectorAll("#teamPage").forEach(el=>{ if(!boxes.includes(el)) boxes.push(el); }); if(!boxes.length) return; boxes.forEach(b=>{ b.innerHTML = '<div class="panel"><h2>فريق العمل</h2><p>جارٍ تحميل...</p></div>'; }); let techs = []; try{ let { data, error } = await supabaseClient.from('technicians').select('*').order('name'); if(!error && Array.isArray(data)) techs = data; }catch(e){} let rows = techs.map(t=>{ const name = String(t.name||t.username||'').trim(); const myJobs = (allJobs||[]).filter(j=>normTechKey(getJobTech(j))===normTechKey(name)); const custody = (allWarehouse||[]).filter(w=>normTechKey(w.tech)===normTechKey(name) && !isDeliveredWarehouse(w)).length; return { name, phone: t.phone||'غير مسجل', governorate: String(t.governorate||'غير محدد').trim(), line: (t.line ?? 'غير محدد'), username: t.username||'—', role: getRoleFromDb(t), active: myJobs.filter(j=>j.status!=='تم التسليم').length, done: myJobs.filter(j=>j.status==='تم التسليم').length, problem: myJobs.filter(j=>['تأجيل','لم يتم الرد','رفض الزيارة'].includes(j.status)).length, total: myJobs.length, custody }; }); rows.sort((a,b)=>a.name.localeCompare(b.name,'ar')); const govs = [...new Set(rows.map(r=>r.governorate))].sort(); const html = `<div class="panel"><h2>فريق العمل - ${rows.length} فني</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input id="teamSearch" placeholder="ابحث باسم الفني أو المحافظة أو الخط" style="flex:1;min-width:200px;padding:10px"><select id="teamGovFilter" style="padding:10px"><option value="">كل المحافظات</option>${govs.map(g=>`<option>${miskEscape(g)}</option>`).join('')}</select><select id="teamRoleFilter" style="padding:10px"><option value="">كل الأدوار</option><option value="tech">فنيين فقط</option><option value="admin">أدمن فقط</option><option value="super_admin">Super Admin</option></select></div><div id="teamCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px"></div></div>`; boxes.forEach(box=>{ box.innerHTML = html; box.classList.remove("hidden"); box.removeAttribute("hidden"); box.style.display = "block"; }); const renderCards = (q='')=>{ const gov = document.getElementById('teamGovFilter')?.value || ''; const role = document.getElementById('teamRoleFilter')?.value || ''; const list = rows.filter(t=>(t.name+t.governorate+String(t.line)+t.phone+t.username).toLowerCase().includes(q.toLowerCase()) && (!gov || t.governorate===gov) && (!role || t.role===role)); document.querySelectorAll('#teamCards').forEach(el=>{ el.innerHTML = list.length ? list.map(t=>`<div class="panel" style="margin:0;cursor:pointer" onclick="openTechDetail('${encodeURIComponent(t.name)}')"><div style="display:flex;justify-content:space-between"><h3 style="margin:0">${miskEscape(t.name)}</h3><span class="status-badge">${miskEscape(t.role)}</span></div><p>📞 <b dir="ltr">${miskEscape(t.phone)}</b></p><p>📍 المحافظة: <b>${miskEscape(t.governorate)}</b></p><p>🗺️ الخط: <b>${miskEscape(String(t.line))}</b></p><p>👤 يوزر: ${miskEscape(t.username)}</p><hr><p>شغل: <b>${t.total}</b> | نشط: <b>${t.active}</b> | اتسلم: <b>${t.done}</b> | مشاكل: <b>${t.problem}</b> | عهدة: <b>${t.custody}</b></p></div>`).join('') : '<p>لا توجد نتائج</p>'; }); }; renderCards(); document.getElementById('teamSearch')?.addEventListener('input', e=>renderCards(e.target.value)); document.getElementById('teamGovFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||'')); document.getElementById('teamRoleFilter')?.addEventListener('change', ()=>renderCards(document.getElementById('teamSearch')?.value||'')); }
-/* ===== صفحة الأرشيف الاحترافية - كانت ناقصة ===== */
+/* ===== صفحة الأرشيف الاحترافية - كاملة ===== */
 function renderArchivePage(target){
   let rows = getArchiveRows();
   if(archivePageStatus && archivePageStatus !== "all"){
@@ -387,10 +396,9 @@ function renderArchivePage(target){
   }
   let done = rows.filter(r => r.status === "تم التسليم").length;
   let problem = rows.filter(r => ["تأجيل","لم يتم الرد","رفض الزيارة"].includes(r.status)).length;
-
   let cardsHtml = !rows.length
     ? `<p style="text-align:center;padding:30px;color:#94a3b8">مفيش أرشيف بالفلاتر دي</p>`
-    : rows.slice(0,200).map(j => {
+    : rows.slice(0,500).map(j => {
         let photo = j.photo_front || j.photo1 || j.photo_back || j.photo2 || "";
         return `<div class="archive-card" onclick="openDetails('${j.id}')" style="background:#fff;color:#000;margin:0 0 10px;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;cursor:pointer">
           ${photo ? `<img src="${miskEscape(photo)}" loading="lazy" onerror="this.style.display='none'" style="width:56px;height:56px;object-fit:cover;border-radius:10px">` : `<div style="width:56px;height:56px;border-radius:10px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:22px">🗂️</div>`}
@@ -401,7 +409,6 @@ function renderArchivePage(target){
           <span style="padding:6px 12px;border-radius:50px;font-size:12px;font-weight:800;background:#dcfce7">${miskEscape(j.status||"جديد")}</span>
         </div>`;
       }).join("");
-
   let filtersHtml = `
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <input type="date" id="archiveDateInput" value="${archivePageDate && archivePageDate !== "__all" ? archivePageDate.split("-").reverse().join("-") : ""}" onchange="archivePageDate = isoToDisplay(this.value); renderArchivePage()" style="flex:1;min-width:150px;padding:11px;border-radius:10px;border:1px solid #ddd;background:#fff;color:#000">
@@ -426,22 +433,23 @@ function renderArchivePage(target){
     </div>
     <p id="archiveMsg" style="font-size:13px;color:#94a3b8;margin:0 0 12px">الأرشيف: ${rows.length} أوردر | تم التسليم: ${done} | مشاكل: ${problem}</p>
     <div id="archiveList">${cardsHtml}</div>`;
-
-  // لو الـ Dashboard بعت target، ارسم جواه
   if(target){
     target.innerHTML = filtersHtml;
     target.classList.remove("hidden"); target.style.display = "block";
     return;
   }
-  // لو الصفحة القديمة موجودة
   let oldList = document.getElementById("archiveList");
   if(oldList){
+    let holder = document.getElementById("__archiveInjectHolder");
+    if(holder && oldList.closest("#__archiveInjectHolder")){
+      holder.innerHTML = filtersHtml;
+      return;
+    }
     oldList.innerHTML = cardsHtml;
     let m = document.getElementById("archiveMsg");
     if(m) m.innerText = `الأرشيف: ${rows.length} أوردر | تم التسليم: ${done} | مشاكل: ${problem}`;
     return;
   }
-  // لو احنا في صفحة الـ Dashboard ومفيش target، دور على حاوية الأرشيف بتاعته
   let dashBox = document.querySelector("#archivePage, [data-page='archive'], .archive-workspace");
   if(dashBox){
     dashBox.innerHTML = filtersHtml;
@@ -494,19 +502,17 @@ async function downloadDayArchiveWithPhotos(dateStr){
   a.download = "ارشيف-بالصور-" + date + ".xlsx"; a.click();
   if(msgEl) msgEl.innerText = "تم تحميل " + dayJobs.length + " أوردر بالصور";
 }
-/* ===== حقن تلقائي لصفحة الأرشيف في الـ Dashboard - حل نهائي ===== */
+/* ===== حقن تلقائي لصفحة الأرشيف في الـ Dashboard ===== */
 function __forceArchiveInject(){
-  // لو احنا مش في صفحة الأرشيف، متعملش حاجة
-  let isArchiveView = document.body.innerText.includes("تقفيل اليوم");
+  let lastPage = "";
+  try{ lastPage = localStorage.getItem("misk_last_page") || ""; }catch(e){}
+  let isArchiveView = lastPage === "archive" || document.body.innerText.includes("تقفيل اليوم") || document.body.innerText.includes("الأرشيف");
   if(!isArchiveView) return;
-  // لو الكروت اترسمت خلاص، متعيدش
-  if(document.getElementById("archiveList") && document.getElementById("archiveList").children.length > 0) return;
-
-  // 1. دور على حاوية الـ Dashboard
+  let existing = document.getElementById("archiveList");
+  if(existing && existing.children.length > 0 && !existing.innerText.includes("مفيش أرشيف بالفلاتر دي")) return;
+  if(!archivedJobs) return;
   let container = document.querySelector("[data-page='archive'], #archivePage, .archive-workspace, main, .dashboard-main, #dashboardContent, .admin-main");
   if(!container) return;
-
-  // 2. لو الحاوية دي هي الـ main الكبير، اعمل div جديد جوه آخره
   let target = container;
   if(container.tagName === "MAIN" || container.classList.contains("admin-main") || container.classList.contains("dashboard-main")){
     let holder = document.getElementById("__archiveInjectHolder");
@@ -518,12 +524,8 @@ function __forceArchiveInject(){
     }
     target = holder;
   }
-
-  // 3. ارسم جواه
   try{ renderArchivePage(target); }catch(e){ console.log("archive inject error", e); }
 }
-// شغلها كل ثانية، أول ما تفتح صفحة الأرشيف هتترسم لوحدها
 setInterval(__forceArchiveInject, 1000);
-// وشغلها كمان أول ما الأرشيف يتحمل
 let __oldLoadArchive = loadArchive;
 loadArchive = async function(){ let r = await __oldLoadArchive(); setTimeout(__forceArchiveInject, 500); return r; };
