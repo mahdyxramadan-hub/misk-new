@@ -30,7 +30,7 @@
 <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
 <div style="display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e5e7eb;padding:4px 8px;border-radius:20px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)">
 <span style="width:8px;height:8px;background:#22c55e;border-radius:50%;display:inline-block"></span>
-<span>تحديث بعد <b id="silentCount">10</b></span>
+<span>تحديث بعد <b id="silentCount">30</b></span>
 <button onclick="silentRefreshNow()" style="background:#7c3aed;border:0;color:#fff;padding:3px 8px;border-radius:12px;font-size:11px;cursor:pointer">حدث</button>
 <button id="autoBtn" onclick="toggleAuto()" style="background:#fee2e2;border:0;color:#dc2626;padding:3px 8px;border-radius:12px;font-size:11px;cursor:pointer">إيقاف</button>
 <button class="logout-small" onclick="logout()">🚪 خروج</button>
@@ -51,13 +51,7 @@
 <div class="stat" id="statPending" onclick="filterByCircle('pending')"><div class="circle c-yellow" id="cPending">0</div><b>قيد الانتظار</b><br><small>باقي الشغل اللي لسه متقفلش</small></div>
 <div class="stat" id="statProblem" onclick="filterByCircle('problem')"><div class="circle c-red" id="cProblem">0</div><b>تأجيل</b><br><small>تأجيل / لم يتم الرد / رفض</small></div>
 </div>
-<div id="archiveFilter" class="hidden" style="background:#fff;margin:0 12px 12px;border-radius:16px;padding:14px">
-<b>📦 فلتر الأرشيف - كل يوم لوحده:</b><select id="archiveDate" onchange="renderArchive()"><option value="">كل الأيام</option></select>
-<div id="archiveSheetsList" style="margin-top:12px"></div>
-<div class="stats" style="padding:10px 0 0"><div class="stat"><div class="circle c-green" id="aDone">0</div><b>تم التسليم</b></div><div class="stat"><div class="circle c-blue" id="aUpdated">0</div><b>عليه ابديت</b></div><div class="stat"><div class="circle c-purple" id="aEmpty">0</div><b>فاضي</b></div></div>
-<p id="archiveSummary" style="font-size:13px;color:#666;text-align:center"></p>
-<button onclick="exportArchive()" style="background:#00a651;color:#fff;width:100%;padding:13px;border-radius:50px;border:0">⬇️ تحميل اليوم المختار اكسيل</button>
-</div>
+<!-- تم حذف archiveFilter من هنا - الأرشيف بقى في صفحة الأرشيف بس -->
 <div style="padding:0 12px">
 <input type="text" name="prevent_autofill_username" style="display:none">
 <input type="password" name="prevent_autofill_password" style="display:none">
@@ -91,7 +85,7 @@
 <div id="techMsg" style="text-align:center;font-size:13px;margin-top:8px;color:green"></div>
 </div>
 </div>
-<div class="admin-box open"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">➕ اضافة شغل <span>▼</span></div><div class="admin-box-body"><input id="a_customer" placeholder="اسم العميل" autocomplete="off"><input id="a_landline" placeholder="رقم التليفون الأرضي" inputmode="numeric" autocomplete="off"><input id="a_mobile" placeholder="رقم الموبايل" inputmode="numeric" autocomplete="off"><input id="a_code" placeholder="كود كام" autocomplete="off"><input id="a_address" placeholder="العنوان" autocomplete="off"><input id="a_order" placeholder="رقم الأوردر - Tel" autocomplete="off"><select id="a_device"><option value="">اختر الجهاز - ONU أو ONT</option><option value="ONU">ONU</option><option value="ONT">ONT</option></select><select id="a_tech"><option value="">اختر اسم الفني</option></select><button class="btn" onclick="addJob()">اضافة</button><button class="btn" onclick="openAddTodayJobs()" style="margin-top:8px">➕ إضافة مهام اليوم</button><button class="btn2" onclick="archiveTodayJobs()" style="margin-top:8px">📦 أرشفة اليوم</button><button class="btn" onclick="transferOneSerial()" style="margin-top:8px">🔀 نقل سيريال واحد</button></div></div>
+<div class="admin-box open"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">➕ اضافة شغل <span>▼</span></div><div class="admin-box-body"><input id="a_customer" placeholder="اسم العميل" autocomplete="off"><input id="a_landline" placeholder="رقم التليفون الأرضي" inputmode="numeric" autocomplete="off"><input id="a_mobile" placeholder="رقم الموبايل" inputmode="numeric" autocomplete="off"><input id="a_code" placeholder="كود كام" autocomplete="off"><input id="a_address" placeholder="العنوان" autocomplete="off"><input id="a_order" placeholder="رقم الأوردر - Tel" autocomplete="off"><select id="a_device"><option value="">اختر الجهاز - ONU أو ONT</option><option value="ONU">ONU</option><option value="ONT">ONT</option></select><select id="a_tech"><option value="">اختر اسم الفني</option></select><button class="btn" onclick="addJob()">اضافة</button><button class="btn" onclick="openAddTodayJobs()" style="margin-top:8px">➕ إضافة مهام اليوم</button><button class="btn" onclick="transferOneSerial()" style="margin-top:8px">🔀 نقل سيريال واحد</button></div></div>
 <div class="admin-box">
 <div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">📦 المخزن <span>▼</span></div>
 <div class="admin-box-body">
@@ -134,7 +128,7 @@
 </div>
 </div>
 <div class="admin-box"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">📂 رفع شيت الشغل <span>▼</span></div><div class="admin-box-body"><input type="file" id="sheetInput" accept=".xlsx,.xls,.csv" multiple><button class="orangeBtn" onclick="uploadSheetFast()" style="width:100%;padding:13px;border-radius:50px;border:0">🚀 رفع شيتات الشغل</button><div id="prog" style="height:18px;background:#eee;border-radius:10px;overflow:hidden;margin:8px 0;display:none"><div id="progBar" style="height:100%;width:0%;background:#1aa34a"></div></div><p id="uploadMsg"></p></div></div>
-<div class="admin-box"><div class="admin-box-head" onclick="this.parentElement.classList.toggle('open')">📦 أرشفة - إنهاء اليوم <span>▼</span></div><div class="admin-box-body"><input type="text" id="manualArchiveDate" placeholder="مثال: 18-11-2026 - سيبه فاضي وهياخد تاريخ النهاردة"><button onclick="archiveTodayJobs()" style="background:#00a651;color:#fff;width:100%;padding:13px;border-radius:50px;border:0">📦 أرشفة اليوم - اللي اتسلم اليوم بس</button><button onclick="archiveOldJobs()" style="background:#9333ea;color:#fff;width:100%;padding:13px;border-radius:50px;border:0;margin-top:8px">📦 أرشفة اليوم ده</button><button onclick="downloadEndOfDay()" style="background:#00a651;color:#fff;width:100%;padding:13px;border-radius:50px;border:0;margin-top:8px">📥 تحميل فولدر اليوم - شيتين على اللاب توب</button><p style="font-size:12px;color:#666">الفولدر بتاريخ اليوم جواه: شيت تم التسليم + شيت تأجيل / أبديت</p></div></div>
+<!-- تم حذف بوكس أرشفة اليوم من المهام - بقى في صفحة الأرشيف بس -->
 <div class="admin-box"><div class="admin-box-head" style="background:#fff0f0" onclick="this.parentElement.classList.toggle('open')">🗑️ مسح أوردر واحد / مسح أرضي <span>▼</span></div><div class="admin-box-body"><input id="delOrderId" placeholder="رقم الأوردر - ID"><button onclick="deleteOneJob()" style="background:#dc3545;color:#fff;width:100%;padding:13px;border-radius:50px;border:0">🗑️ مسح الأوردر ده</button><button onclick="deleteLandlineOnly()" style="background:#ff7a00;color:#fff;width:100%;padding:13px;border-radius:50px;border:0;margin-top:8px">🗑️ مسح الرقم الأرضي بس من الأوردر ده</button><p style="font-size:12px;color:#666">الأدمن بس - ومفيش مسح كل حاجة ولا ريسترة هنا</p></div></div>
 <div id="superDeleteBox" class="admin-box" style="display:none"><div class="admin-box-head" style="background:#7f0000;color:#fff" onclick="this.parentElement.classList.toggle('open')">🚨 SUPER ADMIN - مسح الشغل والأرشيف <span>▼</span></div><div class="admin-box-body"><p style="font-size:13px;color:#dc3545;font-weight:900">ده بيمسح الشغل + الأرشيف بس. المخزن مش هيتمسح. مفيش رجوع.</p><button onclick="deleteAllDataSuper()" style="background:#7f0000;color:#fff;width:100%;padding:13px;border-radius:50px;border:0">🚨 مسح الشغل والأرشيف - Super Admin بس</button></div></div>
 </div>
@@ -159,12 +153,11 @@
 </div>
 <div id="azkarModal"><div class="box" style="text-align:right;max-height:88vh;overflow-y:auto"><h3 style="margin:0 0 10px">📖 الأذكار وحصن المسلم</h3><div id="azkarFull" style="line-height:2;font-size:15px"></div><button onclick="closeAzkar()" style="background:#333;color:#fff">✖️ اقفل</button></div></div>
 <div id="passModal"><div class="box"><h3 style="margin:0 0 8px">🔐 تريد تغيير الباسورد؟</h3><p style="font-size:14px;line-height:1.7">لو حابب تغير الباسورد بتاعك، اكتب الجديد هنا. لو مش حابب دوس تخطي.</p><input id="newPassInput" type="password" placeholder="الباسورد الجديد"><button onclick="doChangePass()" style="background:#00a651;color:#fff">✅ تغيير الباسورد</button><button onclick="closePassModal()" style="background:#333;color:#fff">⏭️ تخطي - مش عايز أغير</button></div></div>
-
 <script>
   (function(){ if(window.__miskWasLogged){ document.documentElement.setAttribute('data-auth','app'); try{ document.body.setAttribute('data-auth','app'); }catch(e){} } })();
 </script><script src="assets/vendor/supabase.js"></script><script src="assets/vendor/xlsx.js"></script><script src="assets/vendor/jszip.js"></script><script src="assets/operations.js"></script><script src="assets/domain.js"></script><script src="assets/workspaces.js"></script><script src="assets/dashboard.js"></script>
 <script>
-/* ===== صفحة واحدة بس: التفاصيل لوحدها ===== */
+/* صفحة واحدة بس: التفاصيل لوحدها - من غير setInterval كل ثانية */
 (function(){
   var details = document.getElementById('details');
   if(!details) return;
@@ -198,16 +191,8 @@
   }
   var obs = new MutationObserver(sync);
   obs.observe(details, { attributes:true, attributeFilter:['class','style'], childList:true, subtree:true });
-  document.addEventListener('click', function(){ setTimeout(sync, 50); setTimeout(sync, 300); setTimeout(sync, 800); }, true);
-  setInterval(sync, 1000);
+  document.addEventListener('click', function(){ setTimeout(sync, 50); setTimeout(sync, 300); }, true);
   setTimeout(sync, 500);
 })();
-var _origArchiveToday = window.archiveTodayJobs;
-window.archiveTodayJobs = function(){
-  var d = (document.getElementById('archiveDate') && document.getElementById('archiveDate').value) ||
-          (document.getElementById('manualArchiveDate') && document.getElementById('manualArchiveDate').value) || '';
-  if(d && typeof archiveJobs==='function') return archiveJobs(d, true);
-  if(typeof _origArchiveToday==='function') return _origArchiveToday();
-};
 </script>
 </body></html>
